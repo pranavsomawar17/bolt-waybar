@@ -1,0 +1,36 @@
+{
+    "layer": "top",
+    "position": "top",
+    "height": 50,
+    "margin-top": 6,
+    "margin-left": 10,
+    "margin-right": 10,
+    "spacing": 6,
+    "reload_style_on_change": true,
+
+    "include": [
+        "~/.config/waybar/themes/bolt/modules/*.jsonc"
+    ],
+
+    "modules-left": [
+        "clock#date",
+        "clock",
+        "hyprland/window"
+    ],
+
+    "modules-center": [
+        "hyprland/workspaces"
+    ],
+
+    "modules-right": [
+        "custom/updates",
+        "pulseaudio",
+        "bluetooth",
+        "group/hardware",
+        "battery",
+        "tray",
+        "custom/notification",
+        "custom/ml-menu",
+        "custom/exit"
+    ]
+}
