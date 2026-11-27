@@ -1,6 +1,6 @@
 # Bolt Waybar Theme (ML4W Hyprland)
 
-A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring Pac-Man workspace indicators, SwayNC notification center integration, an expandable hardware drawer, and a dedicated power menu button.
+A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring Pac-Man workspace indicators, SwayNC notification center integration, an expandable hardware drawer, a dedicated power menu button, and native ML4W theme switcher support.
 
 ![Waybar Preview](waybar.jpg)
 
@@ -10,6 +10,7 @@ A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring Pac-
 ---
 
 ## Features
+- **Native ML4W Theme Switcher Support:** Structured with a `config` symlink and `default/` variant folder so it appears automatically in `SUPER + CTRL + T` without modifying `themeswitcher.sh`.
 - **Pac-Man Workspaces:** Custom workspace indicators (`workspace.jsonc` & `workspace.css`) with smooth active transitions.
 - **SwayNC Integration:** Notification bell icon with unread badges and Do Not Disturb toggles (`tray-notif.jsonc`).
 - **Dedicated Power Button:** One-click ML4W power menu (`⏻`) styled in a matching dark pill (`power.jsonc`).
@@ -22,11 +23,15 @@ A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring Pac-
 
 ```text
 bolt/
+├── config                           # Symlink to config.jsonc (for ML4W launch.sh)
 ├── config.jsonc                     # Entry point, loads all modules
-├── config.sh                        # Theme metadata for ML4W theme switcher
+├── config.sh                        # Theme metadata
 ├── style.css                        # Main stylesheet
 ├── waybar.jpg                       # Waybar banner screenshot
 ├── full_preview.jpg                 # Full desktop screenshot
+├── default/                         # ML4W theme switcher variant folder
+│   ├── config.sh                    # Theme display name ("Bolt")
+│   └── style.css                    # Imports ../style.css
 ├── modules/
 │   ├── audio.jsonc
 │   ├── battery.jsonc
@@ -78,7 +83,7 @@ git clone [https://github.com/pranavsomawar17/bolt-waybar.git](https://github.co
 
 *(Important: The target folder must be named `bolt` because `config.jsonc` loads modules from `~/.config/waybar/themes/bolt/modules/*.jsonc`.)*
 2. **Activate the theme:**
-* Open the ML4W Waybar theme switcher with **`SUPER + CTRL + T`** and select **Bolt**.
+* Press **`SUPER + CTRL + T`** to open the ML4W Waybar theme switcher and select **Bolt**.
 * Or reload Waybar manually with **`SUPER + SHIFT + B`** (or `~/.config/waybar/launch.sh`).
 
 
