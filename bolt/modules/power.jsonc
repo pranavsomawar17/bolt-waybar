@@ -1,0 +1,1 @@
+{ "custom/exit": { "format": "⏻", "on-click": "sleep 0.1; ml4w-powermenu toggle", "tooltip-format": "Open Power Menu" } }

@@ -1,0 +1,63 @@
+{
+    "custom/ml-menu": {
+        "format": "ml.",
+        "tooltip-format": "ML4W Menu\nLeft Click: Toggle Sidebar\nRight Click: Toggle Welcome App",
+        "on-click": "qs ipc call sidebar toggle",
+        "on-click-right": "qs ipc call welcome toggle"
+    },
+
+    "group/connections": {
+        "orientation": "horizontal",
+        "modules": [
+            "pulseaudio",
+            "bluetooth",
+            "network"
+        ]
+    },
+
+    "custom/updates": {
+        "format": "📦 {}",
+        "tooltip-format": "Fedora System Updates\nClick to upgrade",
+        "exec": "dnf check-update -q | grep -c '^[a-zA-Z0-9]' || echo 0",
+        "interval": 3600,
+        "on-click": "kitty -e sudo dnf upgrade"
+    },
+
+    "group/hardware": {
+        "orientation": "horizontal",
+        "drawer": {
+            "transition-duration": 300,
+            "children-class": "drawer-child",
+            "transition-left-to-right": false
+        },
+        "modules": [
+            "custom/system-icon",
+            "cpu",
+            "memory",
+            "disk"
+        ]
+    },
+
+    "custom/system-icon": {
+        "format": "🖥️",
+        "tooltip-format": "System Resources (Hover to expand)"
+    },
+
+    "cpu": {
+        "format": "⚡ {usage}%",
+        "interval": 5,
+        "on-click": "kitty -e btop"
+    },
+
+    "memory": {
+        "format": "🧠 {percentage}%",
+        "interval": 5,
+        "on-click": "kitty -e btop"
+    },
+
+    "disk": {
+        "format": "💾 {percentage_used}%",
+        "path": "/",
+        "interval": 30
+    }
+}

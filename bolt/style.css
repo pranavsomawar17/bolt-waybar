@@ -1,0 +1,78 @@
+@import "tokens/colors.css";
+@import "tokens/state.css";
+@import "tokens/workspace.css";
+@import "tokens/widget.css";
+@import "tokens/batt-clock.css";
+@import "tokens/slider.css";
+
+* {
+  margin: 0;
+  padding: 0;
+  min-height: 0px;
+  border: none;
+  border-radius: 0;
+  font-family: "JetBrainsMono Nerd Font";
+}
+
+window#waybar {
+  background: transparent;
+}
+/* === Bolt Unified Pill Structure & Bigger Calendar === */
+#custom-ml-menu,
+#window,
+#custom-updates,
+#pulseaudio,
+#bluetooth,
+#network,
+#hardware,
+#tray,
+#custom-notification,
+#clock {
+    background-color: #111113;
+    color: #e4e4e7;
+    border-radius: 14px;
+    padding: 4px 14px;
+    margin: 4px 2px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#custom-ml-menu {
+    font-weight: 800;
+    color: #ffffff;
+    padding: 4px 14px;
+}
+
+#custom-ml-menu:hover,
+#bluetooth:hover,
+#network:hover,
+#pulseaudio:hover {
+    background-color: #222226;
+}
+
+window#waybar.empty #window {
+    background-color: transparent;
+    border: none;
+}
+
+#custom-system-icon,
+#cpu,
+#memory,
+#disk {
+    padding: 0 7px;
+    background: transparent;
+    border: none;
+    margin: 0;
+}
+
+/* Bigger Calendar Popup UI */
+tooltip {
+    background-color: #111113;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 18px 22px;
+}
+
+tooltip label {
+    font-size: 16px;
+    color: #f4f4f5;
+}
