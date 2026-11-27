@@ -1,16 +1,32 @@
 # Bolt Waybar Theme (ML4W Hyprland)
 
-A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring Pac-Man workspace indicators, SwayNC notification center integration, a unified hardware drawer, and a dedicated power menu button.
+A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring Pac-Man workspace indicators, SwayNC notification center integration, an expandable hardware drawer, and a dedicated power menu button.
+
+![Waybar Preview](waybar.jpg)
+
+### Full Desktop Preview
+![Full Desktop Preview](full_preview.jpg)
 
 ---
 
-### Structure
+## Features
+- **Pac-Man Workspaces:** Custom workspace indicators (`workspace.jsonc` & `workspace.css`) with smooth active transitions.
+- **SwayNC Integration:** Notification bell icon with unread badges and Do Not Disturb toggles (`tray-notif.jsonc`).
+- **Dedicated Power Button:** One-click ML4W power menu (`⏻`) styled in a matching dark pill (`power.jsonc`).
+- **Expandable Hardware Drawer:** Compact group for CPU, RAM, and disk usage (`groups.jsonc`).
+- **Matugen-Ready Colors:** Modular CSS tokens under `tokens/` (`colors.css`) for easy theming.
+
+---
+
+## Directory Structure
 
 ```text
 bolt/
 ├── config.jsonc                     # Entry point, loads all modules
 ├── config.sh                        # Theme metadata for ML4W theme switcher
 ├── style.css                        # Main stylesheet
+├── waybar.jpg                       # Waybar banner screenshot
+├── full_preview.jpg                 # Full desktop screenshot
 ├── modules/
 │   ├── audio.jsonc
 │   ├── battery.jsonc
@@ -27,17 +43,18 @@ bolt/
 │   ├── tray-notif.jsonc             # Tray + SwayNC
 │   └── workspace.jsonc              # Pac-Man workspaces
 └── tokens/                          # CSS variables & component styles
-    ├── colors.css                   # Edit theme colors here
+    ├── colors.css                   # Theme color palette
     ├── batt-clock.css
     ├── slider.css
     ├── state.css
     ├── widget.css
     └── workspace.css
+
 ```
 
 ---
 
-### Dependencies
+## Dependencies
 
 | Package | Purpose |
 | --- | --- |
@@ -50,38 +67,48 @@ bolt/
 
 ---
 
-### Installation
+## Installation
 
-1. Clone or extract this theme into your ML4W Waybar themes directory as `bolt`:
-   ```bash
-   git clone https://github.com/<your-username>/bolt-waybar.git ~/.config/waybar/themes/bolt
-   ```
-2. Switch to **Bolt** using the ML4W Waybar theme switcher (`SUPER + CTRL + T`) or reload Waybar (`SUPER + SHIFT + B`).
+1. **Clone the repository directly into your ML4W Waybar themes directory as `bolt`:**
+```bash
+git clone [https://github.com/pranavsomawar17/bolt-waybar.git](https://github.com/pranavsomawar17/bolt-waybar.git) ~/.config/waybar/themes/bolt
+
+```
+
+
+*(Important: The target folder must be named `bolt` because `config.jsonc` loads modules from `~/.config/waybar/themes/bolt/modules/*.jsonc`.)*
+2. **Activate the theme:**
+* Open the ML4W Waybar theme switcher with **`SUPER + CTRL + T`** and select **Bolt**.
+* Or reload Waybar manually with **`SUPER + SHIFT + B`** (or `~/.config/waybar/launch.sh`).
+
+
 
 ---
 
-### Modules
+## Module Interactions
 
 | Module | Interaction | Action |
 | --- | --- | --- |
-| Workspaces | Click / Scroll | Switch between Pac-Man workspaces |
-| Network | Left click | Show `nm-applet` in tray |
-| | Right click | Hide `nm-applet` in tray |
-| Bluetooth | Left click | Open `blueman-manager` |
-| | Right click | Toggle Bluetooth power |
-| SwayNC | Left click | Open/close notification panel |
-| | Right click | Toggle Do Not Disturb |
-| Power Profiles | Click | Cycle Saver / Balanced / Performance |
-| Power Menu (`⏻`) | Left click | Open ML4W power menu |
+| **Workspaces** | Left click / Scroll | Switch between Pac-Man workspaces |
+| **Network** | Left click | Show `nm-applet` in tray |
+|  | Right click | Hide `nm-applet` in tray |
+| **Bluetooth** | Left click | Open `blueman-manager` |
+|  | Right click | Toggle Bluetooth power |
+| **SwayNC** | Left click | Open/close notification panel |
+|  | Right click | Toggle Do Not Disturb |
+| **Power Profiles** | Left click | Cycle Power Saver / Balanced / Performance |
+| **Power Menu (`⏻`)** | Left click | Open ML4W power menu |
 
 ---
 
-### Colors
+## Customization
 
-Edit `tokens/colors.css` to customize the palette or connect it to your `matugen` wallpaper colors.
+* **Colors:** Edit `tokens/colors.css` or link it with `matugen` to adapt automatically to your wallpaper.
+* **Modules:** Enable, disable, or reorder modules in `config.jsonc` under `modules-left`, `modules-center`, and `modules-right`.
 
 ---
 
 ## Acknowledgments
+
 * **[Waybar](https://github.com/Alexays/Waybar)** — Created by Alexays.
-* Based on the **Athena** Waybar structure by Muhammad Haikal Hakim, customized into **Bolt** for ML4W Hyprland.
+* Based on the **Athena** Waybar structure by Muhammad Haikal Hakim, customized into **Bolt** for ML4W Hyprland by [Pranav Somawar](https://www.google.com/search?q=https://github.com/pranavsomawar17).
