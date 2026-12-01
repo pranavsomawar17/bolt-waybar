@@ -1,0 +1,19 @@
+# Archives & build artifacts
+*.zip
+*.tar.gz
+*.bak
+*.bak.*
+
+# Editor & OS files
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python / temp runtime files
+__pycache__/
+*.py[cod]
+*.log

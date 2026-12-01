@@ -1,20 +1,8 @@
 {
-  "group/notifications": {
-    "orientation": "horizontal",
-    "drawer": {
-      "transition-duration": 300,
-      "children-class": "drawer-child",
-      "transition-left-to-right": false
-    },
-    "modules": [
-      "custom/notification",
-      "custom/notif-copy",
-      "custom/notif-reply"
-    ]
-  },
   "custom/notification": {
     "format": "{icon}",
     "tooltip": true,
+    "tooltip-format": "Left Click: Notifications\nRight Click: Do Not Disturb\nMiddle Click: Copy Latest",
     "format-icons": {
       "notification": "󱅫",
       "none": "󰂚",
@@ -26,22 +14,12 @@
       "dnd-inhibited-none": "󰂛"
     },
     "return-type": "json",
-    "exec": "~/.config/waybar/themes/bolt/scripts/notif-waybar.py",
+    "exec-if": "which swaync-client",
+    "exec": "swaync-client -swb",
     "on-click": "sleep 0.1; swaync-client -t -sw",
     "on-click-right": "sleep 0.1; swaync-client -d -sw",
-    "on-click-middle": "~/.config/waybar/themes/bolt/scripts/notif-copy-latest.py",
-    "escape": false
-  },
-  "custom/notif-copy": {
-    "format": "󰆏",
-    "tooltip-format": "Left Click: Copy latest notification\nRight Click: Copy detected OTP / code",
-    "on-click": "~/.config/waybar/themes/bolt/scripts/notif-copy-latest.py",
-    "on-click-right": "~/.config/waybar/themes/bolt/scripts/notif-copy-latest.py --code"
-  },
-  "custom/notif-reply": {
-    "format": "󰍪",
-    "tooltip-format": "Open Notification Copy & KDE Connect Reply Center",
-    "on-click": "~/.config/waybar/themes/bolt/scripts/notif-popup.py"
+    "on-click-middle": "~/.config/waybar/themes/bolt/scripts/swaync-copy.sh --copy",
+    "escape": true
   },
   "tray": {
     "icon-size": 16,

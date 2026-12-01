@@ -1,6 +1,6 @@
 # Bolt Waybar Theme (ML4W Hyprland)
 
-A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a Matugen-aware interactive calendar, notification copy & KDE Connect reply tools, Pac-Man workspace indicators, SwayNC integration, an expandable hardware drawer, a dedicated power menu button, and native ML4W theme switcher support.
+A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a simple 1-month hover calendar, Pac-Man workspace indicators, SwayNC notification center integration with KDE Connect inline replies & manual copy, an expandable hardware drawer, a dedicated power menu button, and native ML4W theme switcher support.
 
 ![Waybar Preview](waybar.jpg)
 
@@ -10,19 +10,17 @@ A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a Ma
 ---
 
 ## Features
-- **Rich Hover Calendar & Interactive GTK4 Popup (`custom/clock`):**
-  - **Hover Card:** Styled dark-pill calendar tooltip with full date/week/year-progress header, aligned ISO week numbers, dimmed overflow days, weekend accenting, highlighted today badge, and Matugen color sync.
-  - **Hover Controls:** Scroll wheel shifts months (`+1/-1`), Right-click toggles **1-Month / 3-Month** view, Middle-click jumps back to today (or toggles 24h/12h).
-  - **Left-Click Interactive Popup:** Opens a floating GTK4 Layer-Shell calendar with clickable date selection, month/year navigation, and local per-date reminders/notes (dates with notes are underlined in the tooltip and dotted in the popup).
-- **Notification Copy & KDE Connect Reply (`group/notifications` + `swaync/`):**
-  - **Copy Any Notification:** Passively captures incoming desktop & KDE Connect notifications over D-Bus so you can hover-expand the notification pill for **1-click Copy Latest** (`󰆏`) or **Copy Detected OTP/Code** (right-click), or open the **Copy & Reply Center** (`󰍪`) with selectable text, **Copy / Copy All**, and auto-extracted **OTP codes & URLs**.
-  - **KDE Connect Direct Reply:** Lists active phone notifications from `kdeconnectd` over D-Bus with an inline **Reply** bar (even after the toast popup disappears) and **Clip → Phone** sync.
-  - **Optional SwayNC Bundle (`swaync/`):** Ready-to-use `config.json` and `style.css` enabling native `"notification-inline-replies": true`, `"notification-2fa-action": true`, and styled inline-reply inputs inside SwayNC popups and Control Center.
-- **Native ML4W Theme Switcher Support:** Structured with `config` and `default/` variant folder so it appears automatically in `SUPER + CTRL + T`.
+- **Simple 1-Month Hover Calendar (`modules/clock.jsonc`):** Combined time & date pill (`󰥔 HH:MM | Day, DD Mon`) with a clean 1-month dark-pill hover view and cyan today highlight (no extra headers, year view, or scroll switching).
+- **SwayNC + KDE Connect Inline Reply & Manual Copy (`swaync/` + `scripts/swaync-copy.sh`):**
+  - **Inline Reply:** Enables `"notification-inline-replies": true` with Glass-matched `.inline-reply` styling so you can reply to KDE Connect notifications directly from floating popups or the bell panel.
+  - **Single-Row Quick Toggles:** Keeps the Control Center quick-button grid strictly to **Wi-Fi, Bluetooth, Audio Mute, and Lock** in a single row.
+  - **Manual Copy (No Auto OTP Guessing):** Disables SwayNC's automatic `notification-2fa-action` regex (so phone numbers aren't mistaken for codes) and provides manual clipboard copying via middle-click on the Waybar bell icon (`swaync-copy.sh --copy`) or keybinding (`--copy-code`).
+  - **Preserves ML4W Glass Look:** `install.sh --with-swaync` keeps your existing `~/.config/swaync/themes/glass/` look intact and overlays `bolt-actions.css`.
+- **Native ML4W Theme Switcher Support:** Structured with `config` and `default/` variant folder so it appears automatically in `SUPER + CTRL + T` without modifying `themeswitcher.sh`.
 - **Pac-Man Workspaces:** Custom workspace indicators (`workspace.jsonc` & `workspace.css`) with smooth active transitions.
 - **Expandable Hardware Drawer:** Compact group for CPU, RAM, and disk usage (`modules/ml4w-glass.jsonc`).
 - **Dedicated Power Button:** One-click ML4W power menu (`⏻`) styled in a matching dark pill (`power.jsonc`).
-- **Matugen-Ready Colors:** Modular CSS tokens under `tokens/` (`colors.css`) read by both Waybar CSS and Python scripts.
+- **Matugen-Ready Colors:** Modular CSS tokens under `tokens/` (`colors.css`) for easy theming.
 
 ---
 
@@ -30,30 +28,36 @@ A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a Ma
 
 ```text
 bolt-waybar/
+├── .gitignore
 ├── config                           # Entry config (for ML4W launch.sh)
 ├── config.jsonc                     # Entry point, loads all modules
 ├── config.sh                        # Theme metadata
-├── install.sh                       # Links theme & optionally installs SwayNC config
+├── install.sh                       # Links theme & optionally configures SwayNC
 ├── style.css                        # Main stylesheet
 ├── waybar.jpg                       # Waybar banner screenshot
 ├── full_preview.jpg                 # Full desktop screenshot
 ├── default/                         # ML4W theme switcher variant folder
 │   ├── config.sh                    # Theme display name ("Bolt")
 │   └── style.css                    # Imports ../style.css
-├── modules/                         # Waybar module configs
-│   ├── clock.jsonc                  # Combined clock + rich hover/popup calendar
-│   ├── tray-notif.jsonc             # Tray + SwayNC + Copy/Reply drawer
-│   └── ...
-├── scripts/                         # Interactive calendar & notification helpers
-│   ├── bolt_theme.py                # Shared colors, notes, and clipboard helpers
-│   ├── clock-waybar.py              # Waybar custom/clock daemon & tooltip renderer
-│   ├── calendar-popup.py            # GTK4 Layer-Shell interactive calendar & notes
-│   ├── notif_store.py               # Notification history, OTP/URL & KDE Connect D-Bus
-│   ├── notif-waybar.py              # Waybar swaync-client bridge + D-Bus monitor
-│   ├── notif-copy-latest.py         # Quick clipboard copy for latest notification/code
-│   ├── notif-popup.py               # GTK4 Layer-Shell Copy & KDE Connect Reply popup
-│   └── notif-hook.sh                # Optional SwayNC receive script hook
-├── swaync/                          # Optional SwayNC config enabling inline replies
+├── modules/
+│   ├── audio.jsonc
+│   ├── battery.jsonc
+│   ├── clock.jsonc                  # Combined clock + 1-month hover calendar
+│   ├── connections.jsonc
+│   ├── distro.jsonc
+│   ├── groups.jsonc                 # Drawer grouping
+│   ├── idle-ihibitor.jsonc
+│   ├── ml4w-glass.jsonc
+│   ├── power.jsonc                  # Dedicated power menu button
+│   ├── power-profiles-daemon.jsonc
+│   ├── storage.jsonc
+│   ├── system.jsonc
+│   ├── tray-notif.jsonc             # Tray + SwayNC bell
+│   └── workspace.jsonc              # Pac-Man workspaces
+├── scripts/
+│   └── swaync-copy.sh               # Manual copy helper (--copy / --copy-code)
+├── swaync/                          # SwayNC config & Glass-compatible CSS overlay
+│   ├── bolt-actions.css
 │   ├── config.json
 │   └── style.css
 └── tokens/                          # CSS variables & component styles
@@ -73,9 +77,9 @@ bolt-waybar/
 | --- | --- |
 | [Waybar](https://github.com/Alexays/Waybar) | Status bar |
 | [SwayNC](https://github.com/ErikReider/SwayNotificationCenter) | Notification center |
-| `python3`, `python3-gobject`, `gtk4`, `libadwaita`, `gtk4-layer-shell` | Hover calendar daemon & interactive GTK4 popups |
-| `wl-clipboard` (`wl-copy`) | Persistent Wayland clipboard copying |
-| [KDE Connect](https://kdeconnect.kde.org/) | Phone notifications & inline replies |
+| `wl-clipboard` (`wl-copy`) | Clipboard copy helper |
+| `python3`, `python3-gobject` | HTML cleanup, OTP extraction & KDE Connect D-Bus fallback |
+| [KDE Connect](https://kdeconnect.kde.org/) *(optional)* | Phone notifications & inline replies |
 | [nm-applet](https://wiki.archlinux.org/title/NetworkManager) | Network manager tray applet |
 | [blueman](https://wiki.archlinux.org/title/Blueman) | Bluetooth manager |
 | [PipeWire](https://wiki.archlinux.org/title/PipeWire) / [PulseAudio](https://wiki.archlinux.org/title/PulseAudio) | Audio controls |
@@ -85,15 +89,17 @@ bolt-waybar/
 
 ## Installation
 
-1. **Link or clone into `~/.config/waybar/themes/bolt`:**
+1. **Clone and link into `~/.config/waybar/themes/bolt`:**
    ```bash
+   git clone https://github.com/pranavsomawar17/bolt-waybar.git ~/Projects/bolt-waybar
+   cd ~/Projects/bolt-waybar
    ./install.sh
    ```
-   Or include the SwayNC configuration (enables native inline-reply boxes inside SwayNC popups & Control Center, backing up your existing `~/.config/swaync/` files first):
+   To also install the SwayNC config & Glass-compatible inline-reply styling (backs up existing `~/.config/swaync/` files and preserves ML4W's `themes/glass` look if present):
    ```bash
    ./install.sh --with-swaync
    ```
-   *(The target folder must be `~/.config/waybar/themes/bolt` because `config.jsonc` loads modules and scripts from `~/.config/waybar/themes/bolt/`.)*
+   *(Important: Waybar expects the theme at `~/.config/waybar/themes/bolt` because `config.jsonc` loads modules from `~/.config/waybar/themes/bolt/modules/*.jsonc`.)*
 
 2. **Activate the theme:**
    * Press **`SUPER + CTRL + T`** to open the ML4W Waybar theme switcher and select **Bolt**.
@@ -105,28 +111,23 @@ bolt-waybar/
 
 | Module | Interaction | Action |
 | --- | --- | --- |
-| **Clock / Calendar** | Hover | Rich card calendar tooltip (month grid, week numbers, year progress) |
-|  | Left click | Toggle interactive GTK4 calendar & date-notes popup |
-|  | Right click | Toggle 1-Month / 3-Month hover view |
-|  | Middle click | Jump back to today (or toggle 24h / 12h when on current month) |
-|  | Scroll up / down | Shift calendar month forward / backward |
-| **Notifications (`󰂚`)** | Hover | Preview latest notifications + slide out quick-action drawer |
-|  | Left click | Open/close SwayNC panel |
-|  | Right click | Toggle Do Not Disturb |
-|  | Middle click | Copy latest notification to clipboard |
-| **Copy Icon (`󰆏`)** | Left click | Copy latest notification text (`wl-copy`) |
-|  | Right click | Copy detected OTP / verification code |
-| **Copy & Reply (`󰍪`)** | Left click | Open Copy & Reply Center (selectable text, OTP/URL chips, KDE Connect reply) |
+| **Clock / Calendar** | Hover | Simple 1-month calendar |
+|  | Left click | Toggle full date format on bar |
 | **Workspaces** | Left click / Scroll | Switch between Pac-Man workspaces |
-| **Bluetooth** | Left click / Right click | Open `blueman-manager` / Toggle Bluetooth power |
+| **Network** | Left / Right click | Show / hide `nm-applet` in tray |
+| **Bluetooth** | Left / Right click | Open `blueman-manager` / Toggle Bluetooth power |
+| **SwayNC (`󰂚`)** | Left click | Open/close notification panel |
+|  | Right click | Toggle Do Not Disturb |
+|  | Middle click | Manually copy latest notification message (`wl-copy`) |
+| **Power Profiles** | Left click | Cycle Power Saver / Balanced / Performance |
 | **Power Menu (`⏻`)** | Left click | Open ML4W power menu |
 
 ---
 
 ## Customization
 
-* **Colors:** Edit `tokens/colors.css` or link it with `matugen` to adapt automatically to your wallpaper (both Waybar and the Python calendar/notification popups read `tokens/colors.css`).
-* **Modules:** Enable, disable, or reorder modules in `config.jsonc` and `config`.
+* **Colors:** Edit `tokens/colors.css` or link it with `matugen` to adapt automatically to your wallpaper.
+* **Modules:** Enable, disable, or reorder modules in `config.jsonc` and `config` under `modules-left`, `modules-center`, and `modules-right`.
 
 ---
 

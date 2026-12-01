@@ -14,11 +14,11 @@ for arg in "$@"; do
 Usage: ./install.sh [--with-swaync]
 
 Links this repository to ~/.config/waybar/themes/bolt (backing up any existing
-non-matching directory) and makes scripts executable.
+directory) and ensures helper scripts are executable.
 
 Options:
-  --with-swaync   Also back up and install Bolt's SwayNC config.json & style.css
-                  (enables native KDE Connect inline replies and 2FA copy).
+  --with-swaync   Also back up and install Bolt's SwayNC config & action button fixes
+                  (keeps ML4W's themes/glass look if present).
 EOF
             exit 0
             ;;
@@ -29,7 +29,7 @@ EOF
     esac
 done
 
-chmod +x "${REPO_DIR}"/scripts/*.py "${REPO_DIR}"/scripts/*.sh
+chmod +x "${REPO_DIR}/scripts/swaync-copy.sh"
 
 mkdir -p "$(dirname "${WAYBAR_BOLT_DIR}")"
 if [ -L "${WAYBAR_BOLT_DIR}" ] && [ "$(readlink -f "${WAYBAR_BOLT_DIR}")" = "${REPO_DIR}" ]; then
@@ -52,9 +52,21 @@ if [ "${WITH_SWAYNC}" = true ]; then
             cp -a "${SWAYNC_DIR}/${f}" "${SWAYNC_DIR}/${f}.bak.${TS}"
             echo ":: Backed up ${SWAYNC_DIR}/${f} -> ${SWAYNC_DIR}/${f}.bak.${TS}"
         fi
-        cp "${REPO_DIR}/swaync/${f}" "${SWAYNC_DIR}/${f}"
     done
-    echo ":: Installed Bolt SwayNC config & style to ${SWAYNC_DIR}"
+
+    cp "${REPO_DIR}/swaync/config.json" "${SWAYNC_DIR}/config.json"
+    if [ -f "${SWAYNC_DIR}/themes/glass/style.css" ]; then
+        cp "${REPO_DIR}/swaync/bolt-actions.css" "${SWAYNC_DIR}/bolt-actions.css"
+        cat > "${SWAYNC_DIR}/style.css" <<'CSS'
+@import "themes/glass/style.css";
+@import "bolt-actions.css";
+CSS
+        echo ":: Installed SwayNC config preserving existing themes/glass look"
+    else
+        cp "${REPO_DIR}/swaync/style.css" "${SWAYNC_DIR}/style.css"
+        echo ":: Installed standalone SwayNC config & style to ${SWAYNC_DIR}"
+    fi
+
     if pgrep -x swaync >/dev/null 2>&1; then
         swaync-client -R -sw >/dev/null 2>&1 || true
         swaync-client -rs -sw >/dev/null 2>&1 || true

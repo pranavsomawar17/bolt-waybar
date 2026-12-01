@@ -17,7 +17,7 @@
 window#waybar {
   background: transparent;
 }
-/* === Bolt Unified Pill Structure & Calendar/Notification Popups === */
+/* === Bolt Unified Pill Structure & Calendar Tooltip === */
 #custom-ml-menu,
 #window,
 #custom-updates,
@@ -26,8 +26,7 @@ window#waybar {
 #network,
 #hardware,
 #tray,
-#notifications,
-#custom-clock,
+#custom-notification,
 #clock {
     background-color: #111113;
     color: #e4e4e7;
@@ -37,7 +36,6 @@ window#waybar {
     border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-#custom-clock,
 #clock {
     font-feature-settings: "tnum";
 }
@@ -52,9 +50,21 @@ window#waybar {
 #bluetooth:hover,
 #network:hover,
 #pulseaudio:hover,
-#custom-clock:hover,
-#notifications:hover {
+#custom-notification:hover,
+#clock:hover {
     background-color: #222226;
+}
+
+#custom-notification.notification,
+#custom-notification.inhibited-notification {
+    color: @primary;
+}
+
+#custom-notification.dnd-notification,
+#custom-notification.dnd-none,
+#custom-notification.dnd-inhibited-notification,
+#custom-notification.dnd-inhibited-none {
+    color: @error;
 }
 
 window#waybar.empty #window {
@@ -72,38 +82,7 @@ window#waybar.empty #window {
     margin: 0;
 }
 
-#notifications {
-    padding: 4px 10px;
-}
-
-#custom-notification,
-#custom-notif-copy,
-#custom-notif-reply {
-    padding: 0 6px;
-    background: transparent;
-    border: none;
-    margin: 0;
-    color: #e4e4e7;
-}
-
-#custom-notification.notification,
-#custom-notification.inhibited-notification {
-    color: @primary;
-}
-
-#custom-notification.dnd-notification,
-#custom-notification.dnd-none,
-#custom-notification.dnd-inhibited-notification,
-#custom-notification.dnd-inhibited-none {
-    color: @error;
-}
-
-#custom-notif-copy:hover,
-#custom-notif-reply:hover {
-    color: @primary;
-}
-
-/* Rich Card-Style Tooltip & Calendar UI */
+/* Styled Hover Calendar Tooltip */
 tooltip {
     background-color: rgba(17, 17, 19, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -113,6 +92,6 @@ tooltip {
 
 tooltip label {
     font-family: "JetBrainsMono Nerd Font";
-    font-size: 13px;
+    font-size: 14px;
     color: #f4f4f5;
 }

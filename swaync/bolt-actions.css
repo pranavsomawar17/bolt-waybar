@@ -1,0 +1,129 @@
+/* Bolt SwayNC Action, Inline-Reply & Single-Row Button Grid Overlay for ML4W Glass */
+
+.widget-buttons-grid {
+  margin: 6px 8px;
+}
+
+.widget-buttons-grid flowboxchild > button {
+  margin: 4px;
+  padding: 10px 12px;
+}
+
+.inline-reply {
+  margin: 6px 12px 8px 12px;
+}
+
+.inline-reply .inline-reply-entry {
+  background-color: alpha(@surface_container_low, 0.9);
+  color: @on_surface;
+  caret-color: @primary;
+  border: 1px solid alpha(@primary, 0.45);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.inline-reply .inline-reply-entry:focus {
+  border-color: @primary;
+}
+
+.inline-reply .inline-reply-button {
+  margin-left: 6px;
+  background-color: alpha(@primary, 0.85);
+  color: @on_primary;
+  border: 1px solid @primary;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.inline-reply .inline-reply-button:disabled {
+  background-color: alpha(@surface_container_high, 0.6);
+  color: alpha(@on_surface, 0.45);
+  border-color: transparent;
+}
+
+.floating-notifications.background
+  .notification-row
+  .notification-background
+  .notification
+  .notification-alt-actions,
+.control-center
+  .notification-row
+  .notification-background
+  .notification
+  .notification-alt-actions {
+  background: transparent;
+  padding: 2px 4px 4px 4px;
+}
+
+.floating-notifications.background
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action,
+.control-center
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action {
+  background: transparent;
+  margin: 2px 4px;
+  padding: 0;
+  border: none;
+}
+
+.floating-notifications.background
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button,
+.control-center
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button {
+  background-color: alpha(@surface_container_high, 0.92);
+  color: @on_surface;
+  border: 1px solid alpha(@primary, 0.55);
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.floating-notifications.background
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button:hover,
+.control-center
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button:hover {
+  background-color: alpha(@primary, 0.25);
+  border-color: @primary;
+}
+
+.floating-notifications.background
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button:active,
+.control-center
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button:active {
+  background-color: @primary;
+  color: @on_primary;
+}
