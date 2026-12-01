@@ -1,18 +1,9 @@
 {
-    "clock": {
-        "format": "󰥔 {:%H:%M | %a, %d %b}",
-        "format-alt": "󰃭 {:%A, %d %B %Y}",
-        "interval": 1,
-        "tooltip-format": "<tt>{calendar}</tt>",
-        "calendar": {
-            "mode": "month",
-            "first-day-of-week": 1,
-            "format": {
-                "months": "<span color='#88d1ec' size='large'><b>{}</b></span>",
-                "days": "<span color='#e4e4e7'>{}</span>",
-                "weekdays": "<span color='#a1a1aa'><b>{}</b></span>",
-                "today": "<span color='#001f28' background='#88d1ec'><b>{}</b></span>"
-            }
-        }
+    "custom/clock": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "~/.config/waybar/themes/bolt/scripts/clock-calendar.py --daemon",
+        "on-click": "~/.config/waybar/themes/bolt/scripts/clock-calendar.py --toggle",
+        "escape": false
     }
 }

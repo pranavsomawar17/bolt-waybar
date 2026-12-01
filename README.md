@@ -1,6 +1,6 @@
 # Bolt Waybar Theme (ML4W Hyprland)
 
-A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a simple 1-month hover calendar, Pac-Man workspace indicators, SwayNC notification center integration with KDE Connect inline replies & manual copy, an expandable hardware drawer, a dedicated power menu button, and native ML4W theme switcher support.
+A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a system-themed 1-month hover calendar, Pac-Man workspace indicators, SwayNC notification center integration with KDE Connect inline replies & OTP/manual copy, an expandable hardware drawer, a dedicated power menu button, and native ML4W theme switcher support.
 
 ![Waybar Preview](waybar.jpg)
 
@@ -10,17 +10,17 @@ A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a si
 ---
 
 ## Features
-- **Simple 1-Month Hover Calendar (`modules/clock.jsonc`):** Combined time & date pill (`󰥔 HH:MM | Day, DD Mon`) with a clean 1-month dark-pill hover view and cyan today highlight (no extra headers, year view, or scroll switching).
-- **SwayNC + KDE Connect Inline Reply & Manual Copy (`swaync/` + `scripts/swaync-copy.sh`):**
+- **System-Themed 1-Month Hover Calendar (`modules/clock.jsonc` + `scripts/clock-calendar.py`):** Combined time & date pill (`󰥔 HH:MM | Day, DD Mon`) with a simple 1-month hover view styled directly from your live system Matugen colors (`~/.config/waybar/colors.css`) and a solid `@primary`/`@on_primary` highlight box on today's date.
+- **SwayNC + KDE Connect Inline Reply & Copy (`swaync/` + `scripts/swaync-copy.sh`):**
   - **Inline Reply:** Enables `"notification-inline-replies": true` with Glass-matched `.inline-reply` styling so you can reply to KDE Connect notifications directly from floating popups or the bell panel.
+  - **OTP / Code Copy & Manual Copy:** Enables `"notification-2fa-action": true` (so clickable `COPY "..."` buttons appear directly on OTP/code notifications) plus manual message/code copying via middle-click on the Waybar bell icon (`swaync-copy.sh --copy` / `--copy-code`).
   - **Single-Row Quick Toggles:** Keeps the Control Center quick-button grid strictly to **Wi-Fi, Bluetooth, Audio Mute, and Lock** in a single row.
-  - **Manual Copy (No Auto OTP Guessing):** Disables SwayNC's automatic `notification-2fa-action` regex (so phone numbers aren't mistaken for codes) and provides manual clipboard copying via middle-click on the Waybar bell icon (`swaync-copy.sh --copy`) or keybinding (`--copy-code`).
   - **Preserves ML4W Glass Look:** `install.sh --with-swaync` keeps your existing `~/.config/swaync/themes/glass/` look intact and overlays `bolt-actions.css`.
 - **Native ML4W Theme Switcher Support:** Structured with `config` and `default/` variant folder so it appears automatically in `SUPER + CTRL + T` without modifying `themeswitcher.sh`.
 - **Pac-Man Workspaces:** Custom workspace indicators (`workspace.jsonc` & `workspace.css`) with smooth active transitions.
 - **Expandable Hardware Drawer:** Compact group for CPU, RAM, and disk usage (`modules/ml4w-glass.jsonc`).
 - **Dedicated Power Button:** One-click ML4W power menu (`⏻`) styled in a matching dark pill (`power.jsonc`).
-- **Matugen-Ready Colors:** Modular CSS tokens under `tokens/` (`colors.css`) for easy theming.
+- **Matugen-Ready Colors:** Reads `tokens/colors.css` and automatically hooks live `~/.config/waybar/colors.css` via `install.sh` (`default/style-custom.css`).
 
 ---
 
@@ -32,7 +32,7 @@ bolt-waybar/
 ├── config                           # Entry config (for ML4W launch.sh)
 ├── config.jsonc                     # Entry point, loads all modules
 ├── config.sh                        # Theme metadata
-├── install.sh                       # Links theme & optionally configures SwayNC
+├── install.sh                       # Links theme, live colors & optional SwayNC config
 ├── style.css                        # Main stylesheet
 ├── waybar.jpg                       # Waybar banner screenshot
 ├── full_preview.jpg                 # Full desktop screenshot
@@ -55,6 +55,7 @@ bolt-waybar/
 │   ├── tray-notif.jsonc             # Tray + SwayNC bell
 │   └── workspace.jsonc              # Pac-Man workspaces
 ├── scripts/
+│   ├── clock-calendar.py            # Simple system-colored 1-month hover calendar
 │   └── swaync-copy.sh               # Manual copy helper (--copy / --copy-code)
 ├── swaync/                          # SwayNC config & Glass-compatible CSS overlay
 │   ├── bolt-actions.css
@@ -95,7 +96,7 @@ bolt-waybar/
    cd ~/Projects/bolt-waybar
    ./install.sh
    ```
-   To also install the SwayNC config & Glass-compatible inline-reply styling (backs up existing `~/.config/swaync/` files and preserves ML4W's `themes/glass` look if present):
+   To also install the SwayNC config & Glass-compatible inline-reply / copy-button styling (backs up existing `~/.config/swaync/` files and preserves ML4W's `themes/glass` look if present):
    ```bash
    ./install.sh --with-swaync
    ```
@@ -111,7 +112,7 @@ bolt-waybar/
 
 | Module | Interaction | Action |
 | --- | --- | --- |
-| **Clock / Calendar** | Hover | Simple 1-month calendar |
+| **Clock / Calendar** | Hover | Simple system-colored 1-month calendar |
 |  | Left click | Toggle full date format on bar |
 | **Workspaces** | Left click / Scroll | Switch between Pac-Man workspaces |
 | **Network** | Left / Right click | Show / hide `nm-applet` in tray |
@@ -126,7 +127,7 @@ bolt-waybar/
 
 ## Customization
 
-* **Colors:** Edit `tokens/colors.css` or link it with `matugen` to adapt automatically to your wallpaper.
+* **Colors:** Edit `tokens/colors.css` or let `install.sh` hook `~/.config/waybar/colors.css` automatically so `matugen` wallpaper updates theme your bar and calendar.
 * **Modules:** Enable, disable, or reorder modules in `config.jsonc` and `config` under `modules-left`, `modules-center`, and `modules-right`.
 
 ---

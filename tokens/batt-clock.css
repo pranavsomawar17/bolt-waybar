@@ -3,15 +3,16 @@
 #battery {
   margin: 4px 5px;
   padding: 6px 16px;
-  background-color: @surface_container;
+  background-color: #1b2023;
   border-radius: 20px;
-  color: @secondary_fixed_dim;
+  color: #b3cad4;
 }
 
+#custom-clock,
 #clock {
   margin: 4px 5px;
   padding: 6px 10px 6px 16px;
-  background-color: @surface_container;
+  background-color: #1b2023;
   border-radius: 20px;
-  color: @secondary_fixed_dim;
+  color: #b3cad4;
 }

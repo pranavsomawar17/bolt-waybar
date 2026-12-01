@@ -247,13 +247,29 @@ blankwindow,
   .notification
   .notification-action
   > button {
-  background-color: alpha(@surface_container_high, 0.92);
+  background-color: alpha(@surface_container_high, 0.95);
   color: @on_surface;
-  border: 1px solid alpha(@primary, 0.55);
+  border: 1px solid alpha(@primary, 0.65);
   border-radius: 10px;
-  padding: 5px 12px;
+  min-height: 28px;
+  padding: 6px 12px;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.floating-notifications.background
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button label,
+.control-center
+  .notification-row
+  .notification-background
+  .notification
+  .notification-action
+  > button label {
+  color: @on_surface;
 }
 
 .floating-notifications.background

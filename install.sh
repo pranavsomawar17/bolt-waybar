@@ -3,6 +3,7 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WAYBAR_BOLT_DIR="${HOME}/.config/waybar/themes/bolt"
+WAYBAR_SYSTEM_COLORS="${HOME}/.config/waybar/colors.css"
 SWAYNC_DIR="${HOME}/.config/swaync"
 WITH_SWAYNC=false
 
@@ -14,7 +15,7 @@ for arg in "$@"; do
 Usage: ./install.sh [--with-swaync]
 
 Links this repository to ~/.config/waybar/themes/bolt (backing up any existing
-directory) and ensures helper scripts are executable.
+directory) and wires live Matugen system colors (~/.config/waybar/colors.css).
 
 Options:
   --with-swaync   Also back up and install Bolt's SwayNC config & action button fixes
@@ -29,7 +30,7 @@ EOF
     esac
 done
 
-chmod +x "${REPO_DIR}/scripts/swaync-copy.sh"
+chmod +x "${REPO_DIR}/scripts/clock-calendar.py" "${REPO_DIR}/scripts/swaync-copy.sh"
 
 mkdir -p "$(dirname "${WAYBAR_BOLT_DIR}")"
 if [ -L "${WAYBAR_BOLT_DIR}" ] && [ "$(readlink -f "${WAYBAR_BOLT_DIR}")" = "${REPO_DIR}" ]; then
@@ -42,6 +43,15 @@ else
     fi
     ln -s "${REPO_DIR}" "${WAYBAR_BOLT_DIR}"
     echo ":: Linked ${REPO_DIR} -> ${WAYBAR_BOLT_DIR}"
+fi
+
+# Wire live Matugen system colors automatically via ML4W's style-custom.css hook
+if [ -f "${WAYBAR_SYSTEM_COLORS}" ]; then
+    cat > "${REPO_DIR}/default/style-custom.css" <<'CSS'
+@import "../style.css";
+@import "../../../colors.css";
+CSS
+    echo ":: Enabled live Matugen colors via default/style-custom.css"
 fi
 
 if [ "${WITH_SWAYNC}" = true ]; then

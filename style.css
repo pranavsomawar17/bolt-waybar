@@ -27,6 +27,7 @@ window#waybar {
 #hardware,
 #tray,
 #custom-notification,
+#custom-clock,
 #clock {
     background-color: #111113;
     color: #e4e4e7;
@@ -36,6 +37,7 @@ window#waybar {
     border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+#custom-clock,
 #clock {
     font-feature-settings: "tnum";
 }
@@ -51,6 +53,7 @@ window#waybar {
 #network:hover,
 #pulseaudio:hover,
 #custom-notification:hover,
+#custom-clock:hover,
 #clock:hover {
     background-color: #222226;
 }
@@ -82,10 +85,10 @@ window#waybar.empty #window {
     margin: 0;
 }
 
-/* Styled Hover Calendar Tooltip */
+/* System-Themed 1-Month Calendar Tooltip */
 tooltip {
-    background-color: rgba(17, 17, 19, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background-color: alpha(@surface_container_lowest, 0.96);
+    border: 1px solid alpha(@outline_variant, 0.75);
     border-radius: 16px;
     padding: 14px 18px;
 }
@@ -93,5 +96,5 @@ tooltip {
 tooltip label {
     font-family: "JetBrainsMono Nerd Font";
     font-size: 14px;
-    color: #f4f4f5;
+    color: @on_surface;
 }
