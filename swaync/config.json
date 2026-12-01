@@ -1,0 +1,84 @@
+{
+  "$schema": "/etc/xdg/swaync/configSchema.json",
+  "ignore-gtk-theme": true,
+  "positionX": "right",
+  "positionY": "top",
+  "layer": "overlay",
+  "control-center-layer": "top",
+  "layer-shell": true,
+  "layer-shell-cover-screen": true,
+  "cssPriority": "user",
+  "control-center-margin-top": 10,
+  "control-center-margin-bottom": 10,
+  "control-center-margin-right": 10,
+  "control-center-margin-left": 0,
+  "control-center-width": 420,
+  "control-center-height": 680,
+  "notification-window-width": 420,
+  "notification-body-image-height": 100,
+  "notification-body-image-width": 200,
+  "notification-2fa-action": true,
+  "notification-inline-replies": true,
+  "timeout": 8,
+  "timeout-low": 4,
+  "timeout-critical": 0,
+  "fit-to-screen": false,
+  "relative-timestamps": true,
+  "keyboard-shortcuts": true,
+  "notification-grouping": true,
+  "image-visibility": "when-available",
+  "transition-time": 200,
+  "hide-on-clear": false,
+  "hide-on-action": false,
+  "text-empty": "No Notifications",
+  "script-fail-notify": false,
+  "scripts": {
+    "bolt-history": {
+      "exec": "~/.config/waybar/themes/bolt/scripts/notif-hook.sh",
+      "app-name": ".*",
+      "run-on": "receive"
+    }
+  },
+  "widgets": [
+    "inhibitors",
+    "title",
+    "dnd",
+    "buttons-grid",
+    "notifications"
+  ],
+  "widget-config": {
+    "notifications": {
+      "vexpand": true
+    },
+    "inhibitors": {
+      "text": "Inhibitors",
+      "button-text": "Clear All",
+      "clear-all-button": true
+    },
+    "title": {
+      "text": "Notifications",
+      "clear-all-button": true,
+      "button-text": "Clear All"
+    },
+    "dnd": {
+      "text": "Do Not Disturb"
+    },
+    "buttons-grid": {
+      "buttons-per-row": 3,
+      "actions": [
+        {
+          "label": "󰆏 Copy Last",
+          "command": "~/.config/waybar/themes/bolt/scripts/notif-copy-latest.py"
+        },
+        {
+          "label": "󰍪 Copy & Reply",
+          "command": "sh -c 'swaync-client -cp -sw && ~/.config/waybar/themes/bolt/scripts/notif-popup.py'"
+        },
+        {
+          "label": "󰀲 Clip → Phone",
+          "command": "sh -c 'for id in $(kdeconnect-cli -a --id-only); do kdeconnect-cli -d \"$id\" --send-clipboard; done'"
+        }
+      ]
+    }
+  }
+}

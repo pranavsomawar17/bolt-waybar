@@ -13,8 +13,7 @@
     ],
 
     "modules-left": [
-        "clock#date",
-        "clock",
+        "custom/clock",
         "hyprland/window"
     ],
 
@@ -29,7 +28,7 @@
         "group/hardware",
         "battery",
         "tray",
-        "custom/notification",
+        "group/notifications",
         "custom/ml-menu",
         "custom/exit"
     ]

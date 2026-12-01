@@ -1,0 +1,233 @@
+/* Bolt SwayNC Theme — Dark Pill + Matugen Accent Ready */
+
+@define-color bolt-bg rgba(17, 17, 19, 0.94);
+@define-color bolt-card #17171b;
+@define-color bolt-card-hover #222228;
+@define-color bolt-border rgba(255, 255, 255, 0.10);
+@define-color bolt-text #e4e4e7;
+@define-color bolt-muted #a1a1aa;
+@define-color bolt-accent #88d1ec;
+@define-color bolt-on-accent #001f28;
+@define-color bolt-critical #ffb4ab;
+
+* {
+  font-family: "JetBrainsMono Nerd Font", sans-serif;
+  color: @bolt-text;
+}
+
+notificationwindow,
+blankwindow,
+.blank-window,
+.floating-notifications {
+  background: transparent;
+}
+
+.control-center {
+  background: @bolt-bg;
+  border: 1px solid @bolt-border;
+  border-radius: 18px;
+  padding: 10px;
+}
+
+.control-center .control-center-list {
+  background: transparent;
+}
+
+.control-center .control-center-list-placeholder {
+  color: @bolt-muted;
+  opacity: 0.7;
+}
+
+.notification-row {
+  background: none;
+  outline: none;
+}
+
+.notification-row .notification-background {
+  padding: 5px 4px;
+}
+
+.notification-row .notification-background .notification {
+  background: @bolt-card;
+  border: 1px solid @bolt-border;
+  border-radius: 14px;
+  padding: 6px;
+}
+
+.notification-row .notification-background .notification.critical {
+  border: 1px solid @bolt-critical;
+}
+
+.notification-row .notification-background .notification .notification-default-action {
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 6px;
+}
+
+.notification-row .notification-background .notification .notification-default-action:hover {
+  background: @bolt-card-hover;
+}
+
+.notification-row .notification-background .notification .notification-content .image {
+  border-radius: 12px;
+  margin-right: 8px;
+}
+
+.notification-row .notification-background .notification .notification-content .text-box .summary {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.notification-row .notification-background .notification .notification-content .text-box .time {
+  font-size: 11px;
+  color: @bolt-muted;
+  margin-right: 28px;
+}
+
+.notification-row .notification-background .notification .notification-content .text-box .body {
+  font-size: 12px;
+  color: @bolt-text;
+}
+
+.close-button {
+  background: #27272e;
+  color: @bolt-text;
+  border-radius: 999px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 6px;
+  border: none;
+}
+
+.close-button:hover {
+  background: @bolt-accent;
+  color: @bolt-on-accent;
+}
+
+/* Native Inline Reply (KDE Connect & Chat Apps) */
+.inline-reply {
+  margin-top: 8px;
+}
+
+.inline-reply .inline-reply-entry {
+  background: #111113;
+  color: #ffffff;
+  caret-color: @bolt-accent;
+  border: 1px solid @bolt-border;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.inline-reply .inline-reply-entry:focus {
+  border-color: @bolt-accent;
+}
+
+.inline-reply .inline-reply-button {
+  margin-left: 6px;
+  background: @bolt-accent;
+  color: @bolt-on-accent;
+  border: none;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.inline-reply .inline-reply-button:disabled {
+  background: #222228;
+  color: @bolt-muted;
+}
+
+/* Action Buttons (including 2FA COPY "1234" & app actions) */
+.notification-alt-actions {
+  padding: 4px;
+  background: transparent;
+}
+
+.notification-action > button {
+  background: #202026;
+  color: @bolt-text;
+  border: 1px solid @bolt-border;
+  border-radius: 10px;
+  padding: 5px 10px;
+  margin: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.notification-action > button:hover {
+  background: @bolt-accent;
+  color: @bolt-on-accent;
+  border-color: @bolt-accent;
+}
+
+/* Control Center Widgets */
+.widget-title,
+.widget-dnd,
+.widget-inhibitors,
+.widget-buttons-grid {
+  margin: 6px 4px;
+}
+
+.widget-title > label {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.widget-title > button,
+.widget-inhibitors > button {
+  background: @bolt-card;
+  color: @bolt-text;
+  border: 1px solid @bolt-border;
+  border-radius: 10px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.widget-title > button:hover,
+.widget-inhibitors > button:hover {
+  background: @bolt-accent;
+  color: @bolt-on-accent;
+}
+
+.widget-dnd > label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.widget-dnd > switch {
+  background: @bolt-card;
+  border: 1px solid @bolt-border;
+  border-radius: 999px;
+}
+
+.widget-dnd > switch:checked {
+  background: @bolt-accent;
+}
+
+.widget-dnd > switch slider {
+  background: @bolt-text;
+  border-radius: 999px;
+}
+
+.widget-buttons-grid flowboxchild > button {
+  background: @bolt-card;
+  color: @bolt-text;
+  border: 1px solid @bolt-border;
+  border-radius: 12px;
+  padding: 8px 6px;
+  margin: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.widget-buttons-grid flowboxchild > button:hover {
+  background: @bolt-card-hover;
+  border-color: @bolt-accent;
+  color: @bolt-accent;
+}
