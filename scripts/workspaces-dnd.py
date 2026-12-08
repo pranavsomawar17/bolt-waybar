@@ -175,20 +175,72 @@ def hyprctl_json(cmd: str) -> object:
     return None
 
 
-def dispatch_workspace(ws_key: str) -> None:
-    """Switch Hyprland to the target numbered or special workspace."""
+_USE_LUA_DISPATCH: bool | None = None
+
+
+def _build_dispatch_args(ws_key: str, lua_mode: bool) -> list[str]:
+    """Build `hyprctl dispatch` argv for either Lua or classic Hyprland."""
+    if lua_mode:
+        if ws_key.startswith("special:"):
+            special_name = ws_key.split(":", 1)[1]
+            expr = (
+                f'hl.dsp.workspace.toggle_special({json.dumps(special_name)})'
+                if special_name
+                else "hl.dsp.workspace.toggle_special()"
+            )
+        elif ws_key.isdigit():
+            expr = f"hl.dsp.focus({{ workspace = {int(ws_key)} }})"
+        else:
+            expr = f"hl.dsp.focus({{ workspace = {json.dumps(ws_key)} }})"
+        return ["hyprctl", "dispatch", expr]
+
     if ws_key.startswith("special:"):
         special_name = ws_key.split(":", 1)[1]
         args = ["hyprctl", "dispatch", "togglespecialworkspace"]
         if special_name:
             args.append(special_name)
-    else:
-        args = ["hyprctl", "dispatch", "workspace", str(ws_key)]
-    subprocess.Popen(
-        args,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+        return args
+    return ["hyprctl", "dispatch", "workspace", str(ws_key)]
+
+
+def _run_hyprctl(args: list[str]) -> subprocess.CompletedProcess[str] | None:
+    try:
+        res = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=1,
+            check=False,
+        )
+        if os.environ.get("BOLT_DND_DEBUG") == "1":
+            sys.stderr.write(
+                f"[workspaces-dnd] {args} -> rc={res.returncode} "
+                f"out={res.stdout.strip()!r} err={res.stderr.strip()!r}\n"
+            )
+            sys.stderr.flush()
+        return res
+    except (OSError, subprocess.SubprocessError) as exc:
+        if os.environ.get("BOLT_DND_DEBUG") == "1":
+            sys.stderr.write(f"[workspaces-dnd] {args} failed: {exc}\n")
+            sys.stderr.flush()
+        return None
+
+
+def dispatch_workspace(ws_key: str) -> None:
+    """Switch Hyprland to the target numbered or special workspace."""
+    global _USE_LUA_DISPATCH
+
+    if _USE_LUA_DISPATCH is None:
+        res = _run_hyprctl(_build_dispatch_args(ws_key, lua_mode=True))
+        if res is not None and res.returncode == 0:
+            _USE_LUA_DISPATCH = True
+            return
+        res_classic = _run_hyprctl(_build_dispatch_args(ws_key, lua_mode=False))
+        if res_classic is not None and res_classic.returncode == 0:
+            _USE_LUA_DISPATCH = False
+        return
+
+    _run_hyprctl(_build_dispatch_args(ws_key, lua_mode=_USE_LUA_DISPATCH))
 
 
 def match_window_icon(client: dict, rewrite: dict[str, str], default_icon: str) -> str:
@@ -288,6 +340,12 @@ class WorkspacesDndBar:
             GtkLayerShell.set_keyboard_mode(
                 win, GtkLayerShell.KeyboardMode.NONE
             )
+            if os.environ.get("BOLT_DND_DEBUG") == "1":
+                sys.stderr.write(
+                    f"[workspaces-dnd] win={idx} supported={GtkLayerShell.is_supported()} "
+                    f"is_layer={GtkLayerShell.is_layer_window(win)}\n"
+                )
+                sys.stderr.flush()
 
             if display is not None and idx < display.get_n_monitors():
                 GtkLayerShell.set_monitor(win, display.get_monitor(idx))
@@ -374,6 +432,9 @@ class WorkspacesDndBar:
     def _trigger_dnd_switch(self, ws_key: str) -> bool:
         self.dnd_timer_id = None
         self.dnd_target_ws = None
+        if os.environ.get("BOLT_DND_DEBUG") == "1":
+            sys.stderr.write(f"[workspaces-dnd] triggering switch -> {ws_key}\n")
+            sys.stderr.flush()
         dispatch_workspace(ws_key)
         return False
 
