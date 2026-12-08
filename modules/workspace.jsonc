@@ -1,4 +1,10 @@
 {
+  "custom/workspaces-dnd": {
+    "exec": "~/.config/waybar/themes/bolt/scripts/workspaces-dnd.py",
+    "return-type": "json",
+    "tooltip": false,
+    "dnd-hover-ms": 350
+  },
   "hyprland/workspaces": {
     "format": "{icon} {windows}",
     "on-click": "activate",

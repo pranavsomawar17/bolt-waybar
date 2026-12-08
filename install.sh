@@ -33,7 +33,7 @@ EOF
     esac
 done
 
-chmod +x "${REPO_DIR}/scripts/clock-calendar.py" "${REPO_DIR}/scripts/swaync-copy.sh"
+chmod +x "${REPO_DIR}/scripts/clock-calendar.py" "${REPO_DIR}/scripts/swaync-copy.sh" "${REPO_DIR}/scripts/workspaces-dnd.py"
 
 mkdir -p "${THEMES_ROOT}" "${BACKUP_ROOT}"
 TS="$(date +%Y%m%d%H%M%S)"

@@ -1,6 +1,7 @@
 #custom-tray-arrow.inhibited-none,
 #custom-tray-arrow.dnd-none,
 #battery.charging,
+#battery.plugged,
 #power-profiles-daemon.power-saver {
   color: #a6e3a1;
 }
@@ -10,7 +11,7 @@
 #cpu.warning,
 #disk.warning,
 #memory.warning,
-#battery.warning:not(.charging),
+#battery.warning:not(.charging):not(.plugged),
 #custom-tray-arrow.notification,
 #custom-tray-arrow.dnd-notification,
 #custom-tray-arrow.inhibited-notification {
@@ -22,7 +23,7 @@
 #disk.critical,
 #memory.critical,
 #temperature.critical,
-#battery.critical:not(.charging),
+#battery.critical:not(.charging):not(.plugged),
 #power-profiles-daemon.performance,
 #custom-tray-arrow.dnd-inhibited-none,
 #custom-tray-arrow.dnd-inhibited-notification {

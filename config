@@ -18,7 +18,7 @@
     ],
 
     "modules-center": [
-        "hyprland/workspaces"
+        "custom/workspaces-dnd"
     ],
 
     "modules-right": [

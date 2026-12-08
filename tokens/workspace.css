@@ -48,6 +48,14 @@
   margin-right: 8px;
 }
 
+#custom-workspaces-dnd {
+  background: transparent;
+  border: none;
+  color: transparent;
+  padding: 0;
+  margin: 0;
+}
+
 #workspaces button label:last-child {
   margin-left: 2px;
 }
