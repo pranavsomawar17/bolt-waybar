@@ -21,11 +21,11 @@ from pathlib import Path
 
 import gi
 
+gi.require_version("GtkLayerShell", "0.1")
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-gi.require_version("GtkLayerShell", "0.1")
 
-from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
+from gi.repository import GtkLayerShell, Gdk, GLib, Gtk  # noqa: E402
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 THEME_DIR = SCRIPT_DIR.parent
@@ -281,12 +281,12 @@ class WorkspacesDndBar:
 
             GtkLayerShell.init_for_window(win)
             GtkLayerShell.set_namespace(win, "bolt-workspaces-dnd")
-            GtkLayerShell.set_layer(win, GtkLayerShell.Layer.TOP)
+            GtkLayerShell.set_layer(win, GtkLayerShell.Layer.OVERLAY)
             GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.TOP, True)
             GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 6)
-            GtkLayerShell.set_exclusive_zone(win, 0)
+            GtkLayerShell.set_exclusive_zone(win, -1)
             GtkLayerShell.set_keyboard_mode(
-                win, GtkLayerShell.KeyboardInteractivity.NONE
+                win, GtkLayerShell.KeyboardMode.NONE
             )
 
             if display is not None and idx < display.get_n_monitors():
@@ -328,10 +328,20 @@ class WorkspacesDndBar:
         time: int,
         ws_key: str,
     ) -> bool:
-        Gdk.drag_status(context, Gdk.DragAction.COPY, time)
+        offered = context.get_actions()
+        action = (
+            Gdk.DragAction.COPY
+            if (offered & Gdk.DragAction.COPY)
+            else (offered & (Gdk.DragAction.MOVE | Gdk.DragAction.LINK))
+            or Gdk.DragAction.DEFAULT
+        )
+        Gdk.drag_status(context, action, time)
         ctx = widget.get_style_context()
         if not ctx.has_class("dnd-hover"):
             ctx.add_class("dnd-hover")
+        if os.environ.get("BOLT_DND_DEBUG") == "1":
+            sys.stderr.write(f"[workspaces-dnd] drag-motion ws={ws_key} offered={offered}\n")
+            sys.stderr.flush()
 
         if self.dnd_target_ws != ws_key:
             self._cancel_dnd_timer()
@@ -471,7 +481,8 @@ class WorkspacesDndBar:
                     btn = self._make_button(ws_key)
                     self.button_map[(box, ws_key)] = btn
                     box.pack_start(btn, False, False, 0)
-                box.reorder_child(btn, pos)
+                if box.get_children().index(btn) != pos:
+                    box.reorder_child(btn, pos)
 
                 c_list = ws_clients.get(ws_key, [])
                 is_special = ws_key.startswith("special:")
