@@ -1,4 +1,8 @@
 {
+    "hyprland/window": {
+        "max-length": 40
+    },
+
     "custom/ml-menu": {
         "format": "ml.",
         "tooltip-format": "ML4W Menu\nLeft Click: Toggle Sidebar\nRight Click: Toggle Welcome App",

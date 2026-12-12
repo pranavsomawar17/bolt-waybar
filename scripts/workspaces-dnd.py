@@ -333,7 +333,7 @@ class WorkspacesDndBar:
 
             GtkLayerShell.init_for_window(win)
             GtkLayerShell.set_namespace(win, "bolt-workspaces-dnd")
-            GtkLayerShell.set_layer(win, GtkLayerShell.Layer.OVERLAY)
+            GtkLayerShell.set_layer(win, GtkLayerShell.Layer.TOP)
             GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.TOP, True)
             GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 6)
             GtkLayerShell.set_exclusive_zone(win, -1)
@@ -462,13 +462,21 @@ class WorkspacesDndBar:
         return btn
 
     def _emit_waybar_spacer(self, approx_chars: int) -> None:
-        """Print transparent spacer JSON so Waybar reserves center width."""
-        spacer = " " * max(12, approx_chars)
+        """Print transparent non-breaking spacer JSON so Waybar reserves center width."""
+        alloc_px = max((win.get_allocated_width() for win, _, _ in self.windows), default=0)
+        chars_from_px = (alloc_px // 8) + 2 if alloc_px > 0 else 0
+        spacer = "\u00a0" * max(28, approx_chars, chars_from_px)
         try:
             sys.stdout.write(json.dumps({"text": spacer}) + "\n")
             sys.stdout.flush()
         except BrokenPipeError:
             Gtk.main_quit()
+
+    def _sync_spacer_after_layout(self) -> bool:
+        alloc_px = max((win.get_allocated_width() for win, _, _ in self.windows), default=0)
+        if alloc_px > 0:
+            self._emit_waybar_spacer((alloc_px // 8) + 2)
+        return False
 
     def refresh_state(self) -> bool:
         """Query Hyprland workspaces + clients and sync all pill buttons."""
@@ -590,6 +598,7 @@ class WorkspacesDndBar:
             approx_chars = max(approx_chars, char_total)
 
         self._emit_waybar_spacer(approx_chars)
+        GLib.timeout_add(30, self._sync_spacer_after_layout)
         return False
 
     def schedule_refresh(self) -> None:
