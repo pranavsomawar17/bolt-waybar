@@ -195,6 +195,14 @@ _GENERIC_APPROVAL_RE = re.compile(
     r"\b(?:ai\s+agent|agent\s+needs|command\s+approval|accept\s+(?:or|/)\s+reject|approve\s+command|run\s+command\?)\b",
     re.I,
 )
+_PERMISSION_PROMPT_RE = re.compile(
+    r"\b(?:requesting\s+your\s+permission|needs?\s+permission|command\s+approval|approve\s+(?:this\s+)?command|run\s+command\??|waiting\s+for\s+(?:your\s+)?(?:approval|confirmation|input))\b",
+    re.I,
+)
+
+
+def is_permission_prompt(summary: str, body: str) -> bool:
+    return bool(_PERMISSION_PROMPT_RE.search(f"{summary or ''}\n{body or ''}"))
 
 
 def runtime_dir() -> Path:
@@ -214,6 +222,22 @@ def pid_path() -> Path:
 
 def lock_path() -> Path:
     return runtime_dir() / "bolt-swaync-enhancer.lock"
+
+
+def log_path() -> Path:
+    return runtime_dir() / "bolt-swaync-enhancer.log"
+
+
+def log_event(message: str) -> None:
+    lp = log_path()
+    try:
+        if lp.is_file() and lp.stat().st_size > 65536:
+            lp.write_text("", encoding="utf-8")
+        ts = time.strftime("%H:%M:%S")
+        with lp.open("a", encoding="utf-8") as fh:
+            fh.write(f"[{ts}] {message}\n")
+    except OSError:
+        pass
 
 
 def load_config() -> dict[str, Any]:
@@ -901,8 +925,8 @@ class NotificationEnhancerDaemon:
                 1500,
                 None,
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            log_event(f"Notify replace failed for nid={nid}: {exc}")
         return False
 
     def _build_fallback_hints(
@@ -965,10 +989,16 @@ class NotificationEnhancerDaemon:
         decision = str(spec.get("decision") or "")
         profile = spec.get("profile") or {}
         hints = entry.get("hints") or {}
+        summary = str(entry.get("summary") or "")
+        body = str(entry.get("body") or "")
+        log_event(
+            f"Action invoked kind={kind} decision={decision} profile={profile.get('name')} app={entry.get('app_name')}"
+        )
 
         if kind == "agent":
             fifo = str(hints.get("x-bolt-reply-fifo") or "")
             if fifo and _send_fifo_reply(fifo, decision):
+                log_event(f"Sent FIFO reply {decision} -> {fifo}")
                 return
 
             cmd_key = "x-bolt-accept-cmd" if decision == "accept" else "x-bolt-reject-cmd"
@@ -981,12 +1011,12 @@ class NotificationEnhancerDaemon:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
+                log_event(f"Executed custom {cmd_key}")
                 return
 
-        target = find_target_window(
-            profile, str(entry.get("summary") or ""), str(entry.get("body") or ""), hints
-        )
+        target = find_target_window(profile, summary, body, hints)
         if target is None:
+            log_event(f"No matching Hyprland window found for profile={profile.get('name')}")
             return
 
         target_addr = str(target.get("address") or "")
@@ -994,9 +1024,16 @@ class NotificationEnhancerDaemon:
         prev_addr = str(active.get("address") or "") if isinstance(active, dict) else ""
 
         _close_control_center_if_visible(self.ctl_bus)
-        _focus_window(target_addr)
+        focused = _focus_window(target_addr)
+        log_event(f"Focus target={target_addr} ({target.get('class')}) ok={focused}")
 
         if kind == "focus":
+            return
+
+        # Antigravity's native notify-send permission alerts have no global keybinding to submit
+        # webview "Allow/Run" prompts; focus the IDE conversation without bouncing away.
+        if profile.get("name") == "antigravity" and is_permission_prompt(summary, body):
+            log_event("Native Antigravity permission prompt: focused IDE without Alt+Enter bounce")
             return
 
         keys = (
@@ -1006,12 +1043,15 @@ class NotificationEnhancerDaemon:
         )
         settle_s = max(0.05, float(self.cfg.get("focus_settle_ms", 180)) / 1000.0)
         time.sleep(settle_s)
-        subprocess.run(
-            build_wtype_args([str(k) for k in keys]),
+        wtype_args = build_wtype_args([str(k) for k in keys])
+        res = subprocess.run(
+            wtype_args,
             capture_output=True,
+            text=True,
             timeout=2.0,
             check=False,
         )
+        log_event(f"Ran {wtype_args} rc={res.returncode} err={res.stderr.strip()!r}")
 
         if (
             bool(self.cfg.get("return_focus_after_action", True))

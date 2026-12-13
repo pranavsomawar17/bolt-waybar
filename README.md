@@ -143,7 +143,11 @@ bolt-waybar/
 * **Colors:** Edit `tokens/colors.css` or let `install.sh` hook `~/.config/waybar/colors.css` automatically so `matugen` wallpaper updates theme your bar and calendar.
 * **Modules:** Enable, disable, or reorder modules in `config.jsonc` and `config` under `modules-left`, `modules-center`, and `modules-right`.
 * **AI Agent Notification Profiles:** Edit `swaync/agents.json` (or place overrides at `~/.config/swaync/agents.json`) to customize agent matching, `Accept` / `Reject` shortcuts, or `return_focus_after_action`.
-* **Optional Antigravity `PreToolUse` Hook:** To control tool/command approvals directly from notification popups without switching windows, add to `~/.gemini/config/hooks.json`:
+* **Antigravity `PreToolUse` Hook (for running/blocking commands directly from notifications):** Native `notify-send` alerts from Antigravity cannot submit webview command prompts on their own; to approve (`allow`) or reject (`deny`) `run_command` directly from notification popups when Antigravity is unfocused, run:
+  ```bash
+  ./install.sh --with-swaync --with-antigravity-hook
+  ```
+  (Or add manually to `~/.gemini/config/hooks.json`:)
   ```json
   {
     "bolt-notify-approval": {
@@ -153,7 +157,7 @@ bolt-waybar/
           "hooks": [
             {
               "type": "command",
-              "command": "~/.config/waybar/themes/bolt/scripts/bolt-agent-notify.py --hook antigravity",
+              "command": "~/.config/waybar/themes/bolt/scripts/bolt-agent-notify.py --hook antigravity --only-unfocused",
               "timeout": 60
             }
           ]

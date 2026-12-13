@@ -8,21 +8,26 @@ WAYBAR_SYSTEM_COLORS="${HOME}/.config/waybar/colors.css"
 ML4W_THEME_FILE="${HOME}/.config/ml4w/settings/waybar-theme.sh"
 BACKUP_ROOT="${XDG_DATA_HOME:-${HOME}/.local/share}/bolt-waybar/backups"
 SWAYNC_DIR="${HOME}/.config/swaync"
+ANTIGRAVITY_HOOKS_FILE="${HOME}/.gemini/config/hooks.json"
 WITH_SWAYNC=false
+WITH_ANTIGRAVITY_HOOK=false
 
 for arg in "$@"; do
     case "$arg" in
         --with-swaync) WITH_SWAYNC=true ;;
+        --with-antigravity-hook) WITH_ANTIGRAVITY_HOOK=true ;;
         -h|--help)
             cat <<'EOF'
-Usage: ./install.sh [--with-swaync]
+Usage: ./install.sh [--with-swaync] [--with-antigravity-hook]
 
 Installs Bolt into ~/.config/waybar/themes/bolt as a real directory (required by
 ML4W themeswitcher.sh) with symlinks to this repository and live Matugen colors.
 
 Options:
-  --with-swaync   Also back up and install Bolt's SwayNC config & action button fixes
-                  (keeps ML4W's themes/glass look if present).
+  --with-swaync            Also back up and install Bolt's SwayNC config & action button fixes
+                           (keeps ML4W's themes/glass look if present).
+  --with-antigravity-hook  Register Bolt's PreToolUse notification approval hook in
+                           ~/.gemini/config/hooks.json for run_command when unfocused.
 EOF
             exit 0
             ;;
@@ -132,6 +137,42 @@ CSS
 
     "${REPO_DIR}/scripts/swaync-enhancer.py" --daemon --replace >/dev/null 2>&1 &
     echo ":: Restarted Bolt SwayNC notification enhancer"
+fi
+
+if [ "${WITH_ANTIGRAVITY_HOOK}" = true ]; then
+    mkdir -p "$(dirname "${ANTIGRAVITY_HOOKS_FILE}")"
+    if [ -f "${ANTIGRAVITY_HOOKS_FILE}" ]; then
+        cp -a "${ANTIGRAVITY_HOOKS_FILE}" "${BACKUP_ROOT}/hooks.json.bak.${TS}"
+        echo ":: Backed up ${ANTIGRAVITY_HOOKS_FILE} -> ${BACKUP_ROOT}/hooks.json.bak.${TS}"
+    fi
+    python3 - "${ANTIGRAVITY_HOOKS_FILE}" <<'PY'
+import json, pathlib, sys
+p = pathlib.Path(sys.argv[1])
+data = {}
+if p.is_file():
+    try:
+        loaded = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            data = loaded
+    except ValueError:
+        pass
+data["bolt-notify-approval"] = {
+    "PreToolUse": [
+        {
+            "matcher": "run_command",
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": "~/.config/waybar/themes/bolt/scripts/bolt-agent-notify.py --hook antigravity --only-unfocused",
+                    "timeout": 60,
+                }
+            ],
+        }
+    ]
+}
+p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+PY
+    echo ":: Installed Antigravity PreToolUse notification hook at ${ANTIGRAVITY_HOOKS_FILE}"
 fi
 
 if [ -x "${HOME}/.config/waybar/launch.sh" ]; then

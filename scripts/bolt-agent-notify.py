@@ -40,6 +40,43 @@ extract_links = _enhancer.extract_links
 format_link_label = _enhancer.format_link_label
 
 
+def is_agent_window_focused(hook_kind: str) -> bool:
+    """Return True if the target agent IDE/terminal currently owns Hyprland focus."""
+    active = _enhancer._hyprctl_json("activewindow")
+    if not isinstance(active, dict):
+        return False
+    cls = str(active.get("class") or active.get("initialClass") or "").lower()
+    if not cls:
+        return False
+    if hook_kind == "antigravity":
+        return "antigravity" in cls or "agy" in cls
+    return any(
+        term in cls
+        for term in ("kitty", "alacritty", "foot", "wezterm", "ghostty", "konsole", "claude")
+    )
+
+
+def format_hook_decision(hook_kind: str, status: str) -> dict[str, Any]:
+    """Build strict hook stdout payload for Antigravity or Claude Code."""
+    if hook_kind == "antigravity":
+        if status == "accept":
+            return {"decision": "allow"}
+        if status == "reject":
+            return {"decision": "deny", "reason": "Rejected via notification"}
+        if status == "focused":
+            return {"decision": "ask"}
+        return {"decision": "ask", "reason": "Notification dismissed or timed out"}
+
+    perm = "allow" if status == "accept" else ("deny" if status == "reject" else "ask")
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": perm,
+            "permissionDecisionReason": f"Notification decision: {status}",
+        }
+    }
+
+
 def summarize_tool_call(hook_kind: str, payload: dict[str, Any]) -> tuple[str, str]:
     """Format a concise summary & body from Antigravity or Claude hook JSON."""
     if hook_kind == "antigravity":
@@ -237,6 +274,11 @@ def main() -> None:
     parser.add_argument("--body", default="", help="Notification body")
     parser.add_argument("--accept-label", default="✓ Accept")
     parser.add_argument("--reject-label", default="✕ Reject")
+    parser.add_argument(
+        "--only-unfocused",
+        action="store_true",
+        help="In hook mode, immediately fall back to 'ask' when the agent window is already focused",
+    )
     parser.add_argument("--timeout", type=int, default=60, help="Timeout in seconds")
     parser.add_argument("--urgency", type=int, default=2, choices=(0, 1, 2))
     args = parser.parse_args()
@@ -246,6 +288,10 @@ def main() -> None:
             payload = json.loads(sys.stdin.read() or "{}")
         except ValueError:
             payload = {}
+        if args.only_unfocused and is_agent_window_focused(args.hook):
+            sys.stdout.write(json.dumps(format_hook_decision(args.hook, "focused")) + "\n")
+            sys.stdout.flush()
+            return
         title, body = summarize_tool_call(args.hook, payload)
         app_name = "Antigravity" if args.hook == "antigravity" else "Claude Code"
         status = prompt_user_via_notification(
@@ -257,22 +303,7 @@ def main() -> None:
             timeout_sec=args.timeout,
             urgency=args.urgency,
         )
-        if args.hook == "antigravity":
-            if status == "accept":
-                out = {"decision": "allow"}
-            elif status == "reject":
-                out = {"decision": "deny", "reason": "Rejected via notification"}
-            else:
-                out = {"decision": "ask", "reason": "Notification dismissed or timed out"}
-        else:
-            perm = "allow" if status == "accept" else ("deny" if status == "reject" else "ask")
-            out = {
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": perm,
-                    "permissionDecisionReason": f"Notification decision: {status}",
-                }
-            }
+        out = format_hook_decision(args.hook, status)
         sys.stdout.write(json.dumps(out) + "\n")
         sys.stdout.flush()
         return
