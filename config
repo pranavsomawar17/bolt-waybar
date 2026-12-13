@@ -25,6 +25,7 @@
         "custom/updates",
         "pulseaudio",
         "bluetooth",
+        "network",
         "group/hardware",
         "battery",
         "tray",

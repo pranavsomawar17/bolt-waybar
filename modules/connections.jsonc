@@ -1,7 +1,8 @@
 {
   "network": {
-    "format-wifi": "{icon}",
-    "format-ethernet": "",
+    "interval": 2,
+    "format-wifi": "↓{bandwidthDownBytesCompact}",
+    "format-ethernet": " ↓{bandwidthDownBytesCompact}",
     "format-linked": "󱘖",
     "format-disconnected": "󰤣",
     "format-disabled": "󰤮",
@@ -12,13 +13,13 @@
       "󰤥",
       "󰤨"
     ],
-    "tooltip-format-disconnected": "No Connection",
-    "tooltip-format-disabled": "Wi-Fi is OFF",
-    "tooltip-format-wifi": "󱄙  {essid} ({signalStrength}%)\n\n󰐻  Freq: {frequency}GHz\n  {bandwidthDownBytes}   {bandwidthUpBytes}",
+    "tooltip-format-disconnected": "No Connection\nRight Click: Toggle Wi-Fi",
+    "tooltip-format-disabled": "Wi-Fi is OFF\nRight Click: Turn Wi-Fi ON",
+    "tooltip-format-wifi": "󱄙  {essid} ({signalStrength}%)\n\n󰐻  Freq: {frequency}GHz\n  {bandwidthDownBytes}   {bandwidthUpBytes}\nRight Click: Turn Wi-Fi OFF",
     "tooltip-format-ethernet": "󰈀  {ifname} (Connected)\n  {bandwidthDownBytes}   {bandwidthUpBytes}",
     "tooltip-format-linked": "󱘖 {ifname}: No IP Address",
-    "on-click": "nm-applet --indicator",
-    "on-click-right": "pkill nm-applet",
+    "on-click": "nm-connection-editor",
+    "on-click-right": "sh -c 'if [ \"$(nmcli radio wifi)\" = \"enabled\" ]; then nmcli radio wifi off; else nmcli radio wifi on; fi'",
     "on-scroll-up": "nmcli radio wifi on",
     "on-scroll-down": "nmcli radio wifi off"
   },
