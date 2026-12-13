@@ -13,6 +13,7 @@
     ],
 
     "modules-left": [
+        "custom/appmenu",
         "custom/clock",
         "hyprland/window"
     ],

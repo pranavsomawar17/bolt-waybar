@@ -1,0 +1,9 @@
+{
+  "custom/appmenu": {
+    "format": "󰀻",
+    "tooltip": true,
+    "tooltip-format": "Applications\nLeft Click: App Launcher\nRight Click: Keybindings",
+    "on-click": "sleep 0.1; ~/.config/waybar/themes/bolt/scripts/app-launcher.sh",
+    "on-click-right": "sleep 0.1; ~/.config/waybar/themes/bolt/scripts/app-launcher.sh --keybindings"
+  }
+}

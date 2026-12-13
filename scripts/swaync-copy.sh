@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENHANCER="${SCRIPT_DIR}/swaync-enhancer.py"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
 LATEST_FILE="${RUNTIME_DIR}/bolt-swaync-latest.txt"
 
@@ -112,7 +114,11 @@ case "${1:-}" in
         app="${SWAYNC_APP_NAME:-}"
         summary="${SWAYNC_SUMMARY:-}"
         body="${SWAYNC_BODY:-}"
-        if [ "$app" = "Bolt Copy" ]; then
+        augmented="${SWAYNC_HINT_X_BOLT_AUGMENTED:-}"
+        if [ "$app" = "Bolt Copy" ] || [ "$app" = "Bolt Agent" ] || [ "$app" = "Bolt" ]; then
+            exit 0
+        fi
+        if [ "$augmented" = "true" ] || [ "$augmented" = "1" ]; then
             exit 0
         fi
 
@@ -124,6 +130,10 @@ case "${1:-}" in
         fi
         if [ -n "$text" ]; then
             printf '%s' "$text" > "$LATEST_FILE"
+        fi
+
+        if [ -x "${ENHANCER}" ]; then
+            "${ENHANCER}" --emit >/dev/null 2>&1 || true
         fi
         ;;
     --copy)
@@ -150,8 +160,22 @@ case "${1:-}" in
         printf '%s' "$code" | wl-copy
         notify_user "Copied code" "$code"
         ;;
+    --open-link)
+        text="$(get_latest_text)"
+        if [ -z "$text" ]; then
+            notify_user "No notification" "Waiting for next notification."
+            exit 0
+        fi
+        url="$(printf '%s' "$text" | "${ENHANCER}" --extract-links | head -n 1 || true)"
+        if [ -z "$url" ]; then
+            notify_user "No link found" "Latest notification has no HTTP/HTTPS link."
+            exit 0
+        fi
+        xdg-open "$url" >/dev/null 2>&1 &
+        notify_user "Opening link" "$url"
+        ;;
     *)
-        echo "Usage: $0 [--save|--copy|--copy-code]" >&2
+        echo "Usage: $0 [--save|--copy|--copy-code|--open-link]" >&2
         exit 1
         ;;
 esac

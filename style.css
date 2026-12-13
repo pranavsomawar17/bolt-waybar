@@ -19,6 +19,7 @@ window#waybar {
 }
 
 /* === Bolt Unified Pill Structure & Calendar Tooltip === */
+#custom-appmenu,
 #custom-ml-menu,
 #window,
 #custom-updates,
@@ -43,12 +44,23 @@ window#waybar {
     font-feature-settings: "tnum";
 }
 
+#custom-appmenu {
+    font-size: 16px;
+    color: #e4e4e7;
+    padding: 4px 13px;
+}
+
+#custom-appmenu:hover {
+    color: @primary;
+}
+
 #custom-ml-menu {
     font-weight: 800;
     color: #ffffff;
     padding: 4px 14px;
 }
 
+#custom-appmenu:hover,
 #custom-ml-menu:hover,
 #bluetooth:hover,
 #network:hover,

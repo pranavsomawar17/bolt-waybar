@@ -33,7 +33,14 @@ EOF
     esac
 done
 
-chmod +x "${REPO_DIR}/scripts/clock-calendar.py" "${REPO_DIR}/scripts/swaync-copy.sh" "${REPO_DIR}/scripts/workspaces-dnd.py"
+chmod +x \
+    "${REPO_DIR}/scripts/app-launcher.sh" \
+    "${REPO_DIR}/scripts/bolt-agent-notify.py" \
+    "${REPO_DIR}/scripts/clock-calendar.py" \
+    "${REPO_DIR}/scripts/swaync-copy.sh" \
+    "${REPO_DIR}/scripts/swaync-enhancer.py" \
+    "${REPO_DIR}/scripts/swaync-waybar.sh" \
+    "${REPO_DIR}/scripts/workspaces-dnd.py"
 
 mkdir -p "${THEMES_ROOT}" "${BACKUP_ROOT}"
 TS="$(date +%Y%m%d%H%M%S)"
@@ -122,6 +129,9 @@ CSS
         swaync-client -rs -sw >/dev/null 2>&1 || true
         echo ":: Reloaded SwayNC"
     fi
+
+    "${REPO_DIR}/scripts/swaync-enhancer.py" --daemon --replace >/dev/null 2>&1 &
+    echo ":: Restarted Bolt SwayNC notification enhancer"
 fi
 
 if [ -x "${HOME}/.config/waybar/launch.sh" ]; then

@@ -15,7 +15,7 @@
     },
     "return-type": "json",
     "exec-if": "which swaync-client",
-    "exec": "swaync-client -swb",
+    "exec": "~/.config/waybar/themes/bolt/scripts/swaync-waybar.sh",
     "on-click": "sleep 0.1; swaync-client -t -sw",
     "on-click-right": "sleep 0.1; swaync-client -d -sw",
     "on-click-middle": "~/.config/waybar/themes/bolt/scripts/swaync-copy.sh --copy",
