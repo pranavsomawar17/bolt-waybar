@@ -12,11 +12,11 @@ A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a sy
 ## Features
 - **Top-Left Application Launcher (`modules/appmenu.jsonc` + `scripts/app-launcher.sh`):** Simple `󰀻` pill icon at the top-left of Waybar that opens your configured ML4W launcher (`walker` / `rofi`, with `wofi` / `fuzzel` fallback) on left-click and Hyprland keybindings on right-click.
 - **System-Themed 1-Month Hover Calendar (`modules/clock.jsonc` + `scripts/clock-calendar.py`):** Combined time & date pill (`󰥔 HH:MM | Day, DD Mon`) with a simple 1-month hover view styled directly from your live system Matugen colors (`~/.config/waybar/colors.css`) and a solid `@primary`/`@on_primary` highlight box on today's date.
-- **SwayNC Link Extraction, AI Agent Actions & KDE Connect (`swaync/` + `scripts/swaync-enhancer.py` + `scripts/swaync-copy.sh`):**
+- **SwayNC Link Open, Password/OTP Copy, Compact Long Messages & KDE Connect (`swaync/` + `scripts/swaync-enhancer.py` + `scripts/swaync-copy.sh`):**
   - **Open Link Action:** Automatically extracts HTTP/HTTPS links (plain URLs, Markdown links, `<a href="...">` tags) from incoming notifications and adds clickable `↗ Open Link` buttons right on the popup and Control Center card (preserving original actions like inline-reply).
-  - **Antigravity & AI Agent Controls:** Detects notifications from Antigravity, Cursor, Claude Code, Codex, OpenCode, Gemini CLI, and terminal approval prompts, adding **`✓ Accept`** and **`✕ Reject`** buttons plus click-to-focus on the popup. Works with native callback hints/FIFOs, the included `scripts/bolt-agent-notify.py` hook CLI, or Hyprland focus + `wtype` keystrokes (`Alt+Enter` / `Alt+Shift+Enter` for Antigravity diffs, `Return` / `Escape` for CLI agents; customizable in `swaync/agents.json`).
+  - **Compact Long Notifications (Click to Expand):** Long notification bodies (`> 140` chars or `> 2` lines) are trimmed to a concise compact preview by default; clicking the notification expands the full message in-place (and clicking again collapses it).
   - **Inline Reply:** Enables `"notification-inline-replies": true` with Glass-matched `.inline-reply` styling so you can reply to KDE Connect notifications directly from floating popups or the bell panel.
-  - **OTP / Code Copy & Manual Copy:** Enables `"notification-2fa-action": true` (so clickable `COPY "..."` buttons appear directly on OTP/code notifications) plus manual message/code/link actions via `swaync-copy.sh` (`--copy`, `--copy-code`, `--open-link`).
+  - **Password / OTP Copy & Manual Copy:** Enables `"notification-2fa-action": true` (so clickable `COPY "..."` buttons appear directly on OTP/code notifications, plus `Copy <code>` if a code sits past the compact preview cutoff) alongside manual message/code/link actions via `swaync-copy.sh` (`--copy`, `--copy-code`, `--open-link`).
   - **Single-Row Quick Toggles:** Keeps the Control Center quick-button grid strictly to **Wi-Fi, Bluetooth, Audio Mute, and Lock** in a single row.
   - **Preserves ML4W Glass Look:** `install.sh --with-swaync` keeps your existing `~/.config/swaync/themes/glass/` look intact and overlays `bolt-actions.css`.
 - **Native ML4W Theme Switcher Support:** Structured with `config` and `default/` variant folder so it appears automatically in `SUPER + CTRL + T` without modifying `themeswitcher.sh`.
@@ -60,14 +60,12 @@ bolt-waybar/
 │   └── workspace.jsonc              # Pac-Man workspaces
 ├── scripts/
 │   ├── app-launcher.sh              # ML4W / Wayland app launcher wrapper
-│   ├── bolt-agent-notify.py         # Interactive Accept/Reject notification & hook CLI
 │   ├── clock-calendar.py            # Simple system-colored 1-month hover calendar
 │   ├── swaync-copy.sh               # Notification save/copy/open-link helper
-│   ├── swaync-enhancer.py           # Link extraction & AI agent action daemon
+│   ├── swaync-enhancer.py           # Link extraction & compact/expand daemon
 │   ├── swaync-waybar.sh             # Starts enhancer daemon + swaync-client -swb
 │   └── workspaces-dnd.py            # Layer-shell DnD workspaces overlay
-├── swaync/                          # SwayNC config, agent profiles & CSS overlay
-│   ├── agents.json
+├── swaync/                          # SwayNC config & Glass-compatible CSS overlay
 │   ├── bolt-actions.css
 │   ├── config.json
 │   └── style.css
@@ -90,7 +88,6 @@ bolt-waybar/
 | [SwayNC](https://github.com/ErikReider/SwayNotificationCenter) | Notification center |
 | `wl-clipboard` (`wl-copy`) | Clipboard copy helper |
 | `python3`, `python3-gobject` | HTML cleanup, OTP/link extraction, enhancer daemon & KDE Connect D-Bus fallback |
-| `wtype` | Sends Accept / Reject shortcuts to Antigravity or terminal agent windows |
 | `xdg-utils` (`xdg-open`) | Opens extracted notification links in your default browser |
 | [KDE Connect](https://kdeconnect.kde.org/) *(optional)* | Phone notifications & inline replies |
 | [nm-applet](https://wiki.archlinux.org/title/NetworkManager) | Network manager tray applet |
@@ -142,30 +139,6 @@ bolt-waybar/
 
 * **Colors:** Edit `tokens/colors.css` or let `install.sh` hook `~/.config/waybar/colors.css` automatically so `matugen` wallpaper updates theme your bar and calendar.
 * **Modules:** Enable, disable, or reorder modules in `config.jsonc` and `config` under `modules-left`, `modules-center`, and `modules-right`.
-* **AI Agent Notification Profiles:** Edit `swaync/agents.json` (or place overrides at `~/.config/swaync/agents.json`) to customize agent matching, `Accept` / `Reject` shortcuts, or `return_focus_after_action`.
-* **Antigravity `PreToolUse` Hook (for running/blocking commands directly from notifications):** Native `notify-send` alerts from Antigravity cannot submit webview command prompts on their own; to approve (`allow`) or reject (`deny`) `run_command` directly from notification popups when Antigravity is unfocused, run:
-  ```bash
-  ./install.sh --with-swaync --with-antigravity-hook
-  ```
-  (Or add manually to `~/.gemini/config/hooks.json`:)
-  ```json
-  {
-    "bolt-notify-approval": {
-      "PreToolUse": [
-        {
-          "matcher": "run_command",
-          "hooks": [
-            {
-              "type": "command",
-              "command": "~/.config/waybar/themes/bolt/scripts/bolt-agent-notify.py --hook antigravity --only-unfocused",
-              "timeout": 60
-            }
-          ]
-        }
-      ]
-    }
-  }
-  ```
 
 ---
 

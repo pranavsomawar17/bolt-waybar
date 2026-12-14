@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""SwayNC notification enhancer for link extraction and AI agent controls.
+"""SwayNC notification enhancer for link extraction and compact/expand messages.
 
-Runs a lightweight session D-Bus monitor + Unix socket service that:
-1. Preserves original notification actions/hints (e.g. KDE Connect inline-reply).
-2. Extracts HTTP/HTTPS links and injects "Open Link" action buttons in-place.
-3. Detects Antigravity and AI agent popups, adding "Accept" / "Reject" controls
-   and click-to-focus support via Hyprland + wtype or direct agent hook hints.
+Monitors org.freedesktop.Notifications.Notify via D-Bus BecomeMonitor and upgrades
+notifications in-place (preserving original actions/hints such as inline-reply):
+1. Extracts HTTP/HTTPS links and injects "↗ Open Link" action buttons.
+2. Compacts overly long notification bodies to a concise preview; clicking the
+   notification toggles between compact and full expanded text.
+3. Preserves OTP/password copy support even when a code sits past the preview cutoff.
 """
 
 from __future__ import annotations
@@ -33,12 +34,11 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-THEME_ROOT = SCRIPT_DIR.parent
-DEFAULT_AGENTS_CONFIG = THEME_ROOT / "swaync" / "agents.json"
-USER_AGENTS_CONFIG = Path.home() / ".config" / "swaync" / "agents.json"
+INTERNAL_APPS = {"Bolt Copy", "Bolt"}
+COMPACT_MAX_CHARS = 140
+COMPACT_MAX_LINES = 2
+MAX_LINKS = 2
 
-INTERNAL_APPS = {"Bolt Copy", "Bolt Agent", "Bolt"}
 SKIP_WWW_EXTENSIONS = {
     ".png",
     ".jpg",
@@ -61,123 +61,11 @@ SKIP_WWW_EXTENSIONS = {
     ".md",
 }
 
-DEFAULT_CONFIG: dict[str, Any] = {
-    "return_focus_after_action": True,
-    "focus_settle_ms": 180,
-    "max_links": 2,
-    "accept_label": "✓ Accept",
-    "reject_label": "✕ Reject",
-    "profiles": [
-        {
-            "name": "antigravity",
-            "app_patterns": ["antigravity", "agy"],
-            "desktop_patterns": ["antigravity"],
-            "fallback_code_patterns": [
-                "antigravity",
-                "agent",
-                "cascade",
-                "accept",
-                "reject",
-                "approval",
-                "permission",
-                "review",
-                "command",
-            ],
-            "window_classes": ["antigravity-ide", "antigravity", "code"],
-            "accept_keys": ["alt", "Return"],
-            "reject_keys": ["alt", "shift", "Return"],
-        },
-        {
-            "name": "ide-agents",
-            "app_patterns": ["cursor", "windsurf", "cline", "roo", "copilot"],
-            "desktop_patterns": ["cursor", "windsurf"],
-            "fallback_code_patterns": [],
-            "window_classes": ["cursor", "windsurf", "code"],
-            "accept_keys": ["alt", "Return"],
-            "reject_keys": ["alt", "shift", "Return"],
-        },
-        {
-            "name": "cli-agents",
-            "app_patterns": [
-                "claude",
-                "claude-code",
-                "codex",
-                "opencode",
-                "gemini",
-                "gemini-cli",
-                "aider",
-                "goose",
-                "kiro",
-                "amp",
-                "ai-agent",
-            ],
-            "desktop_patterns": ["claude", "codex", "opencode", "gemini"],
-            "terminal_apps": [
-                "kitty",
-                "alacritty",
-                "foot",
-                "wezterm",
-                "ghostty",
-                "konsole",
-                "gnome-terminal",
-                "xterm",
-            ],
-            "terminal_text_patterns": [
-                "claude",
-                "codex",
-                "opencode",
-                "gemini",
-                "antigravity",
-                "aider",
-                "approve",
-                "approval",
-                "accept",
-                "reject",
-                "allow",
-                "permission",
-                "run command",
-                "waiting for input",
-                "waiting for your input",
-                "waiting for confirmation",
-            ],
-            "window_classes": [
-                "kitty",
-                "alacritty",
-                "foot",
-                "wezterm",
-                "org.wezfurlong.wezterm",
-                "ghostty",
-                "com.mitchellh.ghostty",
-                "konsole",
-            ],
-            "accept_keys": ["Return"],
-            "reject_keys": ["Escape"],
-        },
-    ],
-}
-
-MODIFIER_ALIASES = {
-    "control": "ctrl",
-    "ctrl": "ctrl",
-    "shift": "shift",
-    "alt": "alt",
-    "super": "win",
-    "meta": "win",
-    "logo": "logo",
-    "win": "win",
-    "altgr": "altgr",
-    "capslock": "capslock",
-}
-KEY_ALIASES = {
-    "enter": "Return",
-    "return": "Return",
-    "esc": "Escape",
-    "escape": "Escape",
-    "tab": "Tab",
-    "space": "space",
-    "backspace": "BackSpace",
-}
-
+_BR_RE = re.compile(r"<br\s*/?>", re.I)
+_TAG_RE = re.compile(
+    r"</?(?:b|i|u|s|tt|big|small|sub|sup|span|a|img|p|div|font|strong|em)\b[^>]*>",
+    re.I,
+)
 _HREF_RE = re.compile(r"""<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)')""", re.I)
 _MD_LINK_RE = re.compile(r"""\[[^\]]*\]\((https?://[^\s<>]+)\)""", re.I)
 _BARE_URL_RE = re.compile(r"""https?://[^\s<>"'`]+""", re.I)
@@ -185,24 +73,6 @@ _WWW_URL_RE = re.compile(
     r"""(?<![/@\w])www\.[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?:/[^\s<>"'`]*)?""",
     re.I,
 )
-_DECISION_KEY_RE = re.compile(
-    r"^(?:bolt:agent-|accept|allow|approve|confirm|reject|deny|decline)\b", re.I
-)
-_DECISION_LABEL_RE = re.compile(
-    r"\b(?:accept|allow|approve|reject|deny|decline)\b", re.I
-)
-_GENERIC_APPROVAL_RE = re.compile(
-    r"\b(?:ai\s+agent|agent\s+needs|command\s+approval|accept\s+(?:or|/)\s+reject|approve\s+command|run\s+command\?)\b",
-    re.I,
-)
-_PERMISSION_PROMPT_RE = re.compile(
-    r"\b(?:requesting\s+your\s+permission|needs?\s+permission|command\s+approval|approve\s+(?:this\s+)?command|run\s+command\??|waiting\s+for\s+(?:your\s+)?(?:approval|confirmation|input))\b",
-    re.I,
-)
-
-
-def is_permission_prompt(summary: str, body: str) -> bool:
-    return bool(_PERMISSION_PROMPT_RE.search(f"{summary or ''}\n{body or ''}"))
 
 
 def runtime_dir() -> Path:
@@ -240,27 +110,40 @@ def log_event(message: str) -> None:
         pass
 
 
-def load_config() -> dict[str, Any]:
-    cfg = json.loads(json.dumps(DEFAULT_CONFIG))
-    for path in (DEFAULT_AGENTS_CONFIG, USER_AGENTS_CONFIG):
-        if not path.is_file():
+def clean_body_text(raw: str) -> str:
+    """Strip notification HTML tags and normalize excessive whitespace."""
+    text = _BR_RE.sub("\n", raw or "")
+    text = _TAG_RE.sub("", text)
+    text = html.unescape(text)
+    lines = [line.rstrip() for line in text.splitlines()]
+    collapsed = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+    return collapsed.strip()
+
+
+def extract_otp_code(text: str) -> str:
+    """Extract a 4-8 digit OTP/verification code while ignoring URLs and phone numbers."""
+    scrubbed = re.sub(r"https?://\S+", " ", text or "")
+    scrubbed = re.sub(r"(?<!\w)\+\d[\d\s\-().]{6,18}\d(?!\d)", " ", scrubbed)
+    scrubbed = re.sub(r"\(\d{3}\)\s*\d{3}[\s-]?\d{4}\b", " ", scrubbed)
+    scrubbed = re.sub(r"\b(?:\d[\s-]?){10,15}\b", " ", scrubbed)
+
+    for pat in (
+        r"(?:otp|code|pin|passcode|password|token|verify|verification|2fa|auth(?:entication)?)\b[^0-9\n]{0,24}([0-9]{4,8})\b",
+        r"\b([0-9]{4,8})\b(?=\s+(?:is\s+your|is\s+the|verification|otp|code|pin))",
+    ):
+        for m in re.finditer(pat, scrubbed, flags=re.I):
+            val = m.group(1)
+            if len(val) == 4 and 1900 <= int(val) <= 2099:
+                continue
+            return val
+
+    candidates = []
+    for m in re.finditer(r"(?<!\d)(\d{4,8})(?!\d)", scrubbed):
+        val = m.group(1)
+        if len(val) == 4 and 1900 <= int(val) <= 2099:
             continue
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if isinstance(loaded, dict):
-            for key in (
-                "return_focus_after_action",
-                "focus_settle_ms",
-                "max_links",
-                "accept_label",
-                "reject_label",
-                "profiles",
-            ):
-                if key in loaded:
-                    cfg[key] = loaded[key]
-    return cfg
+        candidates.append(val)
+    return candidates[-1] if candidates else ""
 
 
 def _clean_candidate_url(raw: str) -> str | None:
@@ -292,7 +175,7 @@ def _clean_candidate_url(raw: str) -> str | None:
     return url
 
 
-def extract_links(summary: str, body: str, max_links: int = 2) -> list[str]:
+def extract_links(summary: str, body: str, max_links: int = MAX_LINKS) -> list[str]:
     """Extract deduplicated HTTP/HTTPS URLs from notification summary and body."""
     if max_links <= 0:
         return []
@@ -343,81 +226,34 @@ def format_link_label(url: str, index: int, total: int, same_host: bool) -> str:
     return f"↗ Link {index + 1}"
 
 
-def _contains_any(haystack: str, patterns: list[str]) -> bool:
-    return any(p.lower() in haystack for p in patterns if p)
-
-
-def match_agent_profile(
-    app_name: str,
-    desktop_entry: str,
-    summary: str,
-    body: str,
-    hints: dict[str, Any],
-    cfg: dict[str, Any],
-) -> dict[str, Any] | None:
-    """Return matching AI agent profile or None for non-agent notifications."""
-    if app_name in INTERNAL_APPS or hints.get("x-bolt-augmented"):
+def make_compact_body(
+    raw_body: str,
+    max_chars: int = COMPACT_MAX_CHARS,
+    max_lines: int = COMPACT_MAX_LINES,
+) -> tuple[str, str] | None:
+    """Return (compact_body, full_body) if body exceeds thresholds, else None."""
+    cleaned = clean_body_text(raw_body)
+    if not cleaned:
+        return None
+    non_empty_lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
+    if len(cleaned) <= max_chars and len(non_empty_lines) <= max_lines:
         return None
 
-    app_l = (app_name or "").strip().lower()
-    desk_l = (desktop_entry or "").strip().lower()
-    text_l = f"{summary or ''}\n{body or ''}".lower()
-
-    if any(
-        k in hints
-        for k in ("x-bolt-agent", "x-bolt-accept-cmd", "x-bolt-reject-cmd", "x-bolt-reply-fifo")
-    ):
-        requested = str(hints.get("x-bolt-agent") or "").strip().lower()
-        for prof in cfg.get("profiles", []):
-            if requested and requested == prof.get("name", "").lower():
-                return prof
-        return {
-            "name": requested or "custom-agent",
-            "window_classes": [],
-            "accept_keys": ["Return"],
-            "reject_keys": ["Escape"],
-        }
-
-    for prof in cfg.get("profiles", []):
-        app_pats = [p.lower() for p in prof.get("app_patterns", [])]
-        desk_pats = [p.lower() for p in prof.get("desktop_patterns", [])]
-        if (app_l and any(p in app_l for p in app_pats)) or (
-            desk_l and any(p in desk_l for p in desk_pats)
-        ):
-            return prof
-
-        fallback_pats = [p.lower() for p in prof.get("fallback_code_patterns", [])]
-        if fallback_pats and (app_l in ("code", "visual studio code") or desk_l == "code"):
-            if _contains_any(text_l, fallback_pats):
-                return prof
-
-        term_apps = [p.lower() for p in prof.get("terminal_apps", [])]
-        term_text_pats = [p.lower() for p in prof.get("terminal_text_patterns", [])]
-        if (app_l in term_apps or desk_l in term_apps) and _contains_any(text_l, term_text_pats):
-            return prof
-
-    if _GENERIC_APPROVAL_RE.search(text_l):
-        return {
-            "name": "generic-agent",
-            "window_classes": ["antigravity-ide", "antigravity", "code", "kitty", "alacritty", "foot", "wezterm", "ghostty"],
-            "accept_keys": ["Return"],
-            "reject_keys": ["Escape"],
-        }
-    return None
+    preview = "\n".join(non_empty_lines[:max_lines])
+    if len(preview) > max_chars:
+        cut = preview[:max_chars]
+        ws_idx = max(cut.rfind(" "), cut.rfind("\n"))
+        if ws_idx >= max_chars // 2:
+            cut = cut[:ws_idx]
+        preview = cut
+    preview = preview.rstrip(" \t\n.,;:-")
+    if not preview:
+        preview = cleaned[:max_chars].rstrip()
+    return f"{preview}… (Click to expand)", raw_body
 
 
 def action_pairs(actions: list[str]) -> list[tuple[str, str]]:
-    return [
-        (actions[i], actions[i + 1])
-        for i in range(0, len(actions) - 1, 2)
-    ]
-
-
-def has_decision_actions(actions: list[str]) -> bool:
-    for key, label in action_pairs(actions):
-        if _DECISION_KEY_RE.search(key or "") or _DECISION_LABEL_RE.search(label or ""):
-            return True
-    return False
+    return [(actions[i], actions[i + 1]) for i in range(0, len(actions) - 1, 2)]
 
 
 def has_open_link_action(actions: list[str]) -> bool:
@@ -430,33 +266,25 @@ def has_open_link_action(actions: list[str]) -> bool:
 def build_augmented_actions(
     orig_actions: list[str],
     links: list[str],
-    agent_profile: dict[str, Any] | None,
-    has_target_window: bool,
-    cfg: dict[str, Any],
+    needs_compact: bool,
+    hidden_otp_code: str = "",
 ) -> tuple[list[str], dict[str, dict[str, Any]]]:
-    """Build augmented flat DBus actions list and action execution metadata."""
+    """Build augmented flat DBus actions list preserving all sender actions."""
     new_actions = list(orig_actions)
     meta: dict[str, dict[str, Any]] = {}
     existing_keys = {k for k, _ in action_pairs(orig_actions)}
 
-    if agent_profile is not None:
-        if "default" not in existing_keys and has_target_window:
-            new_actions.extend(["default", "Focus"])
-            meta["default"] = {"kind": "focus", "profile": agent_profile}
+    if needs_compact:
+        if "default" not in existing_keys:
+            new_actions.extend(["default", "Expand"])
+            meta["default"] = {"kind": "toggle-expand"}
+        elif "bolt:toggle-expand" not in existing_keys:
+            new_actions.extend(["bolt:toggle-expand", "▾ Expand"])
+            meta["bolt:toggle-expand"] = {"kind": "toggle-expand"}
 
-        if not has_decision_actions(orig_actions):
-            accept_label = str(cfg.get("accept_label") or "✓ Accept")
-            reject_label = str(cfg.get("reject_label") or "✕ Reject")
-            new_actions.extend(
-                [
-                    "bolt:agent-accept",
-                    accept_label,
-                    "bolt:agent-reject",
-                    reject_label,
-                ]
-            )
-            meta["bolt:agent-accept"] = {"kind": "agent", "decision": "accept", "profile": agent_profile}
-            meta["bolt:agent-reject"] = {"kind": "agent", "decision": "reject", "profile": agent_profile}
+    if hidden_otp_code and "bolt:copy-code" not in existing_keys:
+        new_actions.extend(["bolt:copy-code", f"Copy {hidden_otp_code}"])
+        meta["bolt:copy-code"] = {"kind": "copy-code", "code": hidden_otp_code}
 
     if links and not has_open_link_action(orig_actions):
         hosts = {(urllib.parse.urlparse(u).hostname or "").lower() for u in links}
@@ -468,83 +296,6 @@ def build_augmented_actions(
             meta[key] = {"kind": "link", "url": url}
 
     return new_actions, meta
-
-
-def build_wtype_args(keys: list[str]) -> list[str]:
-    mods: list[str] = []
-    key_names: list[str] = []
-    for raw in keys:
-        low = str(raw).strip().lower()
-        if low in MODIFIER_ALIASES:
-            mods.append(MODIFIER_ALIASES[low])
-        else:
-            key_names.append(KEY_ALIASES.get(low, str(raw).strip()))
-    args = ["wtype"]
-    for mod in mods:
-        args.extend(["-M", mod])
-    for key in key_names:
-        args.extend(["-k", key])
-    for mod in reversed(mods):
-        args.extend(["-m", mod])
-    return args
-
-
-def _hyprctl_json(cmd: str) -> Any:
-    try:
-        res = subprocess.run(
-            ["hyprctl", "-j", cmd],
-            capture_output=True,
-            text=True,
-            timeout=1.5,
-            check=False,
-        )
-        if res.returncode == 0 and res.stdout.strip():
-            return json.loads(res.stdout)
-    except (OSError, subprocess.SubprocessError, ValueError):
-        pass
-    return None
-
-
-def find_target_window(
-    profile: dict[str, Any],
-    summary: str,
-    body: str,
-    hints: dict[str, Any],
-) -> dict[str, Any] | None:
-    clients = _hyprctl_json("clients")
-    if not isinstance(clients, list):
-        return None
-
-    explicit = str(hints.get("x-bolt-window") or "").strip().lower()
-    if explicit:
-        for client in clients:
-            addr = str(client.get("address") or "").lower()
-            cls = str(client.get("class") or "").lower()
-            title = str(client.get("title") or "").lower()
-            if explicit == addr or explicit in cls or explicit in title:
-                return client
-
-    classes = [c.lower() for c in profile.get("window_classes", []) if c]
-    if not classes:
-        return None
-
-    text_l = f"{summary or ''}\n{body or ''}".lower()
-    best: tuple[int, int, int, dict[str, Any]] | None = None
-
-    for client in clients:
-        cls = str(client.get("class") or client.get("initialClass") or "").lower()
-        if not any(pat in cls for pat in classes):
-            continue
-        title = str(client.get("title") or "").lower()
-        title_tokens = [tok for tok in re.split(r"[\s\-–—:/|]+", title) if len(tok) >= 4]
-        title_hits = sum(1 for tok in title_tokens if tok in text_l and tok not in ("antigravity", "code", "kitty"))
-        cls_rank = next((i for i, pat in enumerate(classes) if pat in cls), len(classes))
-        focus_id = int(client.get("focusHistoryID", 9999))
-        candidate = (title_hits, -cls_rank, -focus_id, client)
-        if best is None or candidate[:3] > best[:3]:
-            best = candidate
-
-    return best[3] if best else None
 
 
 def _close_control_center_if_visible(bus: Gio.DBusConnection) -> None:
@@ -576,70 +327,6 @@ def _close_control_center_if_visible(bus: Gio.DBusConnection) -> None:
         pass
 
 
-_USE_LUA_DISPATCH: bool | None = None
-
-
-def _run_focus_dispatch(address: str, lua_mode: bool) -> bool:
-    if lua_mode:
-        target = address if address.startswith("address:") else f"address:{address}"
-        args = ["hyprctl", "dispatch", f"hl.dsp.focus({{ window = {json.dumps(target)} }})"]
-    else:
-        target = address if address.startswith("address:") else f"address:{address}"
-        args = ["hyprctl", "dispatch", "focuswindow", target]
-    try:
-        res = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            timeout=1.5,
-            check=False,
-        )
-        combined = f"{res.stdout}\n{res.stderr}".lower()
-        return res.returncode == 0 and "error:" not in combined
-    except (OSError, subprocess.SubprocessError):
-        return False
-
-
-def _focus_window(address: str) -> bool:
-    global _USE_LUA_DISPATCH
-    if not address:
-        return False
-
-    if _USE_LUA_DISPATCH is None:
-        if _run_focus_dispatch(address, lua_mode=True):
-            _USE_LUA_DISPATCH = True
-        elif _run_focus_dispatch(address, lua_mode=False):
-            _USE_LUA_DISPATCH = False
-        else:
-            return False
-    elif not _run_focus_dispatch(address, lua_mode=_USE_LUA_DISPATCH):
-        return False
-
-    deadline = time.monotonic() + 0.45
-    while time.monotonic() < deadline:
-        active = _hyprctl_json("activewindow")
-        if isinstance(active, dict) and str(active.get("address") or "").lower() == address.lower():
-            return True
-        time.sleep(0.025)
-    return False
-
-
-def _send_fifo_reply(fifo_path: str, decision: str) -> bool:
-    if not fifo_path:
-        return False
-    try:
-        fd = os.open(fifo_path, os.O_WRONLY | os.O_NONBLOCK)
-    except OSError:
-        return False
-    try:
-        os.write(fd, f"{decision}\n".encode("utf-8"))
-        return True
-    except OSError:
-        return False
-    finally:
-        os.close(fd)
-
-
 def _variant_to_python(val: Any) -> Any:
     if isinstance(val, GLib.Variant):
         return val.unpack()
@@ -647,10 +334,9 @@ def _variant_to_python(val: Any) -> Any:
 
 
 class NotificationEnhancerDaemon:
-    """Monitors Notify calls, upgrades notifications in-place, and runs actions."""
+    """Monitors Notify calls, adds Open Link and compact/expand toggles in-place."""
 
     def __init__(self) -> None:
-        self.cfg = load_config()
         self.ctl_bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         self.mon_bus = Gio.DBusConnection.new_for_address_sync(
             Gio.dbus_address_get_for_bus_sync(Gio.BusType.SESSION, None),
@@ -662,7 +348,7 @@ class NotificationEnhancerDaemon:
         self.pending_notifies: deque[dict[str, Any]] = deque(maxlen=120)
         self._pending_lock = threading.Lock()
         self.active_notifications: dict[int, dict[str, Any]] = {}
-        self.recently_augmented: dict[int, tuple[tuple[str, str, str], float]] = {}
+        self.self_emitted: dict[int, tuple[tuple[str, str, str], float]] = {}
         self.sock_server: socket.socket | None = None
         self.monitoring_active = False
         self.running = True
@@ -817,90 +503,30 @@ class NotificationEnhancerDaemon:
                     return item
         return None
 
-    def _handle_receive_event(self, event: dict[str, Any], attempt: int) -> bool:
-        try:
-            nid = int(event.get("id") or 0)
-        except (TypeError, ValueError):
-            return False
-        if nid <= 0:
-            return False
-
-        app_name = str(event.get("app_name") or "")
-        desktop_entry = str(event.get("desktop_entry") or "")
-        summary = str(event.get("summary") or "")
-        body = str(event.get("body") or "")
-        env_hints = event.get("hints") if isinstance(event.get("hints"), dict) else {}
-
-        if app_name in INTERNAL_APPS:
-            return False
-        if str(env_hints.get("x-bolt-augmented", "")).lower() in ("1", "true"):
-            return False
-
+    def _mark_self_emitted(self, nid: int, app_name: str, summary: str, body: str) -> None:
         now = time.monotonic()
-        sig = (app_name, summary, body)
-        prev = self.recently_augmented.get(nid)
-        if prev and prev[0] == sig and (now - prev[1]) < 5.0:
-            return False
+        self.self_emitted[nid] = ((app_name, summary, body), now)
+        if len(self.self_emitted) > 200:
+            cutoff = now - 30.0
+            self.self_emitted = {k: v for k, v in self.self_emitted.items() if v[1] >= cutoff}
 
-        matched = self._pop_matching_notify(event)
-        if matched is None and attempt < 2:
-            GLib.timeout_add(25, self._handle_receive_event, event, attempt + 1)
-            return False
-
-        self.cfg = load_config()
-        if matched is not None:
-            orig_actions = matched["actions"]
-            hints_py = matched["hints_py"]
-            hints_var = matched["hints_var"]
-            app_icon = matched["app_icon"]
-            expire_timeout = matched["expire_timeout"]
-            desktop_entry = desktop_entry or str(hints_py.get("desktop-entry") or "")
-        else:
-            # Cold-start fallback if daemon launched after notification arrived.
-            if "kdeconnect" in app_name.lower() or "kde connect" in app_name.lower():
-                return False
-            orig_actions = []
-            hints_py = dict(env_hints)
-            hints_var = self._build_fallback_hints(event, env_hints)
-            app_icon = str(env_hints.get("image-path") or "")
-            expire_timeout = -1
-
-        links = extract_links(summary, body, max_links=int(self.cfg.get("max_links", 2)))
-        agent_profile = match_agent_profile(
-            app_name, desktop_entry, summary, body, hints_py, self.cfg
-        )
-        target_win = (
-            find_target_window(agent_profile, summary, body, hints_py)
-            if agent_profile is not None
-            else None
-        )
-        new_actions, action_meta = build_augmented_actions(
-            orig_actions,
-            links,
-            agent_profile,
-            target_win is not None,
-            self.cfg,
-        )
-
-        if not action_meta:
-            return False
-
-        self.active_notifications[nid] = {
-            "app_name": app_name,
-            "summary": summary,
-            "body": body,
-            "hints": hints_py,
-            "actions": action_meta,
-        }
-        self.recently_augmented[nid] = (sig, time.monotonic())
-        if len(self.recently_augmented) > 200:
-            cutoff = time.monotonic() - 30.0
-            self.recently_augmented = {
-                k: v for k, v in self.recently_augmented.items() if v[1] >= cutoff
-            }
-
+    def _send_replace(
+        self,
+        nid: int,
+        app_name: str,
+        app_icon: str,
+        summary: str,
+        body: str,
+        actions: list[str],
+        hints_var: GLib.Variant,
+        expire_timeout: int,
+        resident: bool,
+    ) -> None:
+        self._mark_self_emitted(nid, app_name, summary, body)
         vdict = GLib.VariantDict.new(hints_var)
         vdict.insert_value("x-bolt-augmented", GLib.Variant.new_boolean(True))
+        if resident:
+            vdict.insert_value("resident", GLib.Variant.new_boolean(True))
         new_hints = vdict.end()
 
         try:
@@ -910,7 +536,7 @@ class NotificationEnhancerDaemon:
                 GLib.Variant.new_string(app_icon),
                 GLib.Variant.new_string(summary),
                 GLib.Variant.new_string(body),
-                GLib.Variant("as", new_actions),
+                GLib.Variant("as", actions),
                 new_hints,
                 GLib.Variant.new_int32(expire_timeout),
             )
@@ -927,6 +553,101 @@ class NotificationEnhancerDaemon:
             )
         except Exception as exc:
             log_event(f"Notify replace failed for nid={nid}: {exc}")
+
+    def _handle_receive_event(self, event: dict[str, Any], attempt: int) -> bool:
+        try:
+            nid = int(event.get("id") or 0)
+        except (TypeError, ValueError):
+            return False
+        if nid <= 0:
+            return False
+
+        app_name = str(event.get("app_name") or "")
+        summary = str(event.get("summary") or "")
+        body = str(event.get("body") or "")
+        env_hints = event.get("hints") if isinstance(event.get("hints"), dict) else {}
+
+        if app_name in INTERNAL_APPS:
+            return False
+        if str(env_hints.get("x-bolt-augmented", "")).lower() in ("1", "true"):
+            return False
+
+        now = time.monotonic()
+        sig = (app_name, summary, body)
+        prev = self.self_emitted.get(nid)
+        if prev and prev[0] == sig and (now - prev[1]) < 5.0:
+            return False
+
+        matched = self._pop_matching_notify(event)
+        if matched is None and attempt < 2:
+            GLib.timeout_add(25, self._handle_receive_event, event, attempt + 1)
+            return False
+
+        if matched is not None:
+            orig_actions = matched["actions"]
+            hints_py = matched["hints_py"]
+            hints_var = matched["hints_var"]
+            app_icon = matched["app_icon"]
+            summary = matched["summary"]
+            body = matched["body"]
+            expire_timeout = matched["expire_timeout"]
+        else:
+            if "kdeconnect" in app_name.lower() or "kde connect" in app_name.lower():
+                return False
+            orig_actions = []
+            hints_py = dict(env_hints)
+            hints_var = self._build_fallback_hints(event, env_hints)
+            app_icon = str(env_hints.get("image-path") or "")
+            expire_timeout = -1
+
+        links = extract_links(summary, body, max_links=MAX_LINKS)
+        compacted = make_compact_body(body)
+        needs_compact = compacted is not None
+        display_body = compacted[0] if compacted is not None else body
+        full_body = compacted[1] if compacted is not None else body
+
+        hidden_otp = ""
+        if needs_compact:
+            code = extract_otp_code(clean_body_text(full_body))
+            if code and code not in display_body:
+                hidden_otp = code
+
+        new_actions, action_meta = build_augmented_actions(
+            orig_actions, links, needs_compact, hidden_otp_code=hidden_otp
+        )
+        if not action_meta:
+            return False
+
+        orig_resident = bool(hints_py.get("resident", False))
+        need_resident = orig_resident or needs_compact
+
+        self.active_notifications[nid] = {
+            "app_name": app_name,
+            "app_icon": app_icon,
+            "summary": summary,
+            "compact_body": display_body,
+            "full_body": full_body,
+            "expanded": False,
+            "orig_actions": orig_actions,
+            "display_actions": new_actions,
+            "hints_var": hints_var,
+            "expire_timeout": expire_timeout,
+            "orig_resident": orig_resident,
+            "added_resident": need_resident and not orig_resident,
+            "actions": action_meta,
+        }
+
+        self._send_replace(
+            nid=nid,
+            app_name=app_name,
+            app_icon=app_icon,
+            summary=summary,
+            body=display_body,
+            actions=new_actions,
+            hints_var=hints_var,
+            expire_timeout=expire_timeout,
+            resident=need_resident,
+        )
         return False
 
     def _build_fallback_hints(
@@ -939,11 +660,26 @@ class NotificationEnhancerDaemon:
         desk = str(event.get("desktop_entry") or "")
         if desk:
             vdict.insert_value("desktop-entry", GLib.Variant.new_string(desk))
-        for key in ("image-path", "x-bolt-agent", "x-bolt-accept-cmd", "x-bolt-reject-cmd", "x-bolt-reply-fifo", "x-bolt-window"):
-            val = env_hints.get(key)
-            if val:
-                vdict.insert_value(key, GLib.Variant.new_string(str(val)))
+        img = env_hints.get("image-path")
+        if img:
+            vdict.insert_value("image-path", GLib.Variant.new_string(str(img)))
         return vdict.end()
+
+    def _close_notification(self, nid: int) -> None:
+        try:
+            self.ctl_bus.call_sync(
+                "org.freedesktop.Notifications",
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications",
+                "CloseNotification",
+                GLib.Variant("(u)", (nid,)),
+                None,
+                Gio.DBusCallFlags.NONE,
+                1000,
+                None,
+            )
+        except GLib.Error:
+            pass
 
     def _on_action_invoked(
         self,
@@ -956,7 +692,8 @@ class NotificationEnhancerDaemon:
         _user_data: Any,
     ) -> None:
         nid, action_key = params.unpack()
-        entry = self.active_notifications.get(int(nid))
+        nid_int = int(nid)
+        entry = self.active_notifications.get(nid_int)
         if not entry:
             return
         spec = entry["actions"].get(str(action_key))
@@ -964,6 +701,29 @@ class NotificationEnhancerDaemon:
             return
 
         kind = spec.get("kind")
+        if kind == "toggle-expand":
+            entry["expanded"] = not entry["expanded"]
+            expanded = entry["expanded"]
+            body_text = entry["full_body"] if expanded else entry["compact_body"]
+            actions = list(entry["display_actions"])
+            for i in range(0, len(actions) - 1, 2):
+                if actions[i] == "bolt:toggle-expand":
+                    actions[i + 1] = "▴ Collapse" if expanded else "▾ Expand"
+            entry["display_actions"] = actions
+            timeout_ms = 0 if expanded else entry["expire_timeout"]
+            self._send_replace(
+                nid=nid_int,
+                app_name=entry["app_name"],
+                app_icon=entry["app_icon"],
+                summary=entry["summary"],
+                body=body_text,
+                actions=actions,
+                hints_var=entry["hints_var"],
+                expire_timeout=timeout_ms,
+                resident=True,
+            )
+            return
+
         if kind == "link":
             url = str(spec.get("url") or "")
             if url.lower().startswith(("http://", "https://")):
@@ -975,91 +735,33 @@ class NotificationEnhancerDaemon:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
+                if entry.get("added_resident") and not entry.get("orig_resident"):
+                    self._close_notification(nid_int)
             return
 
-        if kind in ("agent", "focus"):
-            threading.Thread(
-                target=self._execute_agent_action,
-                args=(entry, spec),
-                daemon=True,
-            ).start()
-
-    def _execute_agent_action(self, entry: dict[str, Any], spec: dict[str, Any]) -> None:
-        kind = spec.get("kind")
-        decision = str(spec.get("decision") or "")
-        profile = spec.get("profile") or {}
-        hints = entry.get("hints") or {}
-        summary = str(entry.get("summary") or "")
-        body = str(entry.get("body") or "")
-        log_event(
-            f"Action invoked kind={kind} decision={decision} profile={profile.get('name')} app={entry.get('app_name')}"
-        )
-
-        if kind == "agent":
-            fifo = str(hints.get("x-bolt-reply-fifo") or "")
-            if fifo and _send_fifo_reply(fifo, decision):
-                log_event(f"Sent FIFO reply {decision} -> {fifo}")
-                return
-
-            cmd_key = "x-bolt-accept-cmd" if decision == "accept" else "x-bolt-reject-cmd"
-            custom_cmd = str(hints.get(cmd_key) or "").strip()
-            if custom_cmd:
+        if kind == "copy-code":
+            code = str(spec.get("code") or "")
+            if code:
+                subprocess.run(["wl-copy"], input=code, text=True, check=False)
                 subprocess.Popen(
-                    ["/bin/sh", "-c", custom_cmd],
+                    [
+                        "notify-send",
+                        "-a",
+                        "Bolt Copy",
+                        "-t",
+                        "1800",
+                        "-h",
+                        "string:x-canonical-private-synchronous:bolt-copy",
+                        "Copied code",
+                        code,
+                    ],
                     start_new_session=True,
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
-                log_event(f"Executed custom {cmd_key}")
-                return
-
-        target = find_target_window(profile, summary, body, hints)
-        if target is None:
-            log_event(f"No matching Hyprland window found for profile={profile.get('name')}")
-            return
-
-        target_addr = str(target.get("address") or "")
-        active = _hyprctl_json("activewindow")
-        prev_addr = str(active.get("address") or "") if isinstance(active, dict) else ""
-
-        _close_control_center_if_visible(self.ctl_bus)
-        focused = _focus_window(target_addr)
-        log_event(f"Focus target={target_addr} ({target.get('class')}) ok={focused}")
-
-        if kind == "focus":
-            return
-
-        # Antigravity's native notify-send permission alerts have no global keybinding to submit
-        # webview "Allow/Run" prompts; focus the IDE conversation without bouncing away.
-        if profile.get("name") == "antigravity" and is_permission_prompt(summary, body):
-            log_event("Native Antigravity permission prompt: focused IDE without Alt+Enter bounce")
-            return
-
-        keys = (
-            profile.get("accept_keys", ["Return"])
-            if decision == "accept"
-            else profile.get("reject_keys", ["Escape"])
-        )
-        settle_s = max(0.05, float(self.cfg.get("focus_settle_ms", 180)) / 1000.0)
-        time.sleep(settle_s)
-        wtype_args = build_wtype_args([str(k) for k in keys])
-        res = subprocess.run(
-            wtype_args,
-            capture_output=True,
-            text=True,
-            timeout=2.0,
-            check=False,
-        )
-        log_event(f"Ran {wtype_args} rc={res.returncode} err={res.stderr.strip()!r}")
-
-        if (
-            bool(self.cfg.get("return_focus_after_action", True))
-            and prev_addr
-            and prev_addr.lower() != target_addr.lower()
-        ):
-            time.sleep(0.15)
-            _focus_window(prev_addr)
+                if entry.get("added_resident") and not entry.get("orig_resident"):
+                    self._close_notification(nid_int)
 
     def _on_notification_closed(
         self,
@@ -1188,7 +890,6 @@ def handle_emit() -> None:
     if _send_socket_event(payload):
         return
 
-    # Auto-start daemon if SwayNC received a notification before Waybar started it.
     subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--daemon"],
         start_new_session=True,
@@ -1207,11 +908,8 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--daemon", action="store_true", help="Run background enhancer daemon")
     group.add_argument("--emit", action="store_true", help="Forward SWAYNC_* env to daemon")
-    group.add_argument(
-        "--extract-links",
-        action="store_true",
-        help="Extract links from stdin text (one per line)",
-    )
+    group.add_argument("--extract-links", action="store_true", help="Extract links from stdin")
+    group.add_argument("--extract-otp", action="store_true", help="Extract OTP/code from stdin")
     parser.add_argument(
         "--replace",
         action="store_true",
@@ -1227,6 +925,8 @@ def main() -> None:
         raw = sys.stdin.read()
         for url in extract_links("", raw, max_links=5):
             print(url)
+    elif args.extract_otp:
+        print(extract_otp_code(sys.stdin.read()), end="")
 
 
 if __name__ == "__main__":

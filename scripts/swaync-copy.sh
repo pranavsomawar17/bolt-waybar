@@ -16,38 +16,6 @@ print(html.unescape(raw).strip(), end="")
 '
 }
 
-extract_otp_code() {
-    python3 -c '
-import re, sys
-text = sys.stdin.read()
-
-scrubbed = re.sub(r"https?://\S+", " ", text)
-scrubbed = re.sub(r"(?<!\w)\+\d[\d\s\-().]{6,18}\d(?!\d)", " ", scrubbed)
-scrubbed = re.sub(r"\(\d{3}\)\s*\d{3}[\s-]?\d{4}\b", " ", scrubbed)
-scrubbed = re.sub(r"\b(?:\d[\s-]?){10,15}\b", " ", scrubbed)
-
-for pat in (
-    r"(?:otp|code|pin|passcode|token|verify|verification|2fa|auth(?:entication)?)\b[^0-9\n]{0,24}([0-9]{4,8})\b",
-    r"\b([0-9]{4,8})\b(?=\s+(?:is\s+your|is\s+the|verification|otp|code|pin))",
-):
-    for m in re.finditer(pat, scrubbed, flags=re.I):
-        val = m.group(1)
-        if len(val) == 4 and 1900 <= int(val) <= 2099:
-            continue
-        print(val, end="")
-        raise SystemExit(0)
-
-candidates = []
-for m in re.finditer(r"(?<!\d)(\d{4,8})(?!\d)", scrubbed):
-    val = m.group(1)
-    if len(val) == 4 and 1900 <= int(val) <= 2099:
-        continue
-    candidates.append(val)
-if candidates:
-    print(candidates[-1], end="")
-'
-}
-
 kdeconnect_latest_text() {
     python3 - <<'PY' 2>/dev/null || true
 import gi
@@ -115,21 +83,24 @@ case "${1:-}" in
         summary="${SWAYNC_SUMMARY:-}"
         body="${SWAYNC_BODY:-}"
         augmented="${SWAYNC_HINT_X_BOLT_AUGMENTED:-}"
-        if [ "$app" = "Bolt Copy" ] || [ "$app" = "Bolt Agent" ] || [ "$app" = "Bolt" ]; then
+        if [ "$app" = "Bolt Copy" ] || [ "$app" = "Bolt" ]; then
             exit 0
         fi
         if [ "$augmented" = "true" ] || [ "$augmented" = "1" ]; then
             exit 0
         fi
 
-        text=""
-        if [ -n "$body" ]; then
-            text="$(printf '%s' "$body" | clean_body)"
-        elif [ -n "$summary" ]; then
-            text="$(printf '%s' "$summary" | clean_body)"
-        fi
-        if [ -n "$text" ]; then
-            printf '%s' "$text" > "$LATEST_FILE"
+        # Preserve full original text in LATEST_FILE if this receive was our compacted preview.
+        if [[ "$body" != *"… (Click to expand)" ]]; then
+            text=""
+            if [ -n "$body" ]; then
+                text="$(printf '%s' "$body" | clean_body)"
+            elif [ -n "$summary" ]; then
+                text="$(printf '%s' "$summary" | clean_body)"
+            fi
+            if [ -n "$text" ]; then
+                printf '%s' "$text" > "$LATEST_FILE"
+            fi
         fi
 
         if [ -x "${ENHANCER}" ]; then
@@ -152,7 +123,7 @@ case "${1:-}" in
             notify_user "No notification" "Waiting for next notification."
             exit 0
         fi
-        code="$(printf '%s' "$text" | extract_otp_code)"
+        code="$(printf '%s' "$text" | "${ENHANCER}" --extract-otp || true)"
         if [ -z "$code" ]; then
             notify_user "No code found" "Use Copy Message to copy the full text."
             exit 0
