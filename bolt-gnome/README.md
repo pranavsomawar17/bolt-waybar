@@ -11,7 +11,7 @@ See [features.md](./features.md) for the complete feature checklist.
    - **Left:**
      - App Launcher pill (`view-app-grid-symbolic`: left-click Apps Grid, right-click Overview)
      - Clock & Calendar pill (`HH:MM | Day, DD Mon` format, left-click Calendar & Notifications, middle-click Copy latest notification, right-click Toggle Do Not Disturb)
-     - Active App pill (shows the active application icon and name beside the clock; configurable for App name, App + Title, or Window title)
+     - Active App pill (shows the active application icon and name beside the clock, falling back to `Desktop` when empty; configurable for App name, App + Title, or Window title)
    - **Center:**
      - Pac-Man & Ghosts Workspace capsule highlighting the active workspace in Bolt cyan (`#88d1ec`) with Pac-Man + running app icons, lavender ghost icons on occupied workspaces, clickable/scroll workspace switching, and right-click Overview toggle.
    - **Right:**

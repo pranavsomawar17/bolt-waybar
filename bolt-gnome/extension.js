@@ -159,13 +159,9 @@ class BoltWindowPill extends PanelMenu.Button {
         const app = (win ? this._windowTracker.get_window_app(win) : null) ?? this._windowTracker.focus_app;
         const rawTitle = (win?.get_title() ?? '').trim();
         const appName = (app?.get_name() || win?.get_wm_class_instance() || win?.get_wm_class() || '').trim();
-        const text = formatActiveWindowLabel(appName, rawTitle, this._getMode(), MAX_WINDOW_TITLE_CHARS);
-
-        if (!text) {
-            this._clearIcon();
-            this.container.hide();
-            return;
-        }
+        const mode = this._getMode();
+        const formatted = formatActiveWindowLabel(appName, rawTitle, mode, MAX_WINDOW_TITLE_CHARS);
+        const text = formatted || 'Desktop';
 
         if (app) {
             const appId = app.get_id() ?? appName;
@@ -178,7 +174,18 @@ class BoltWindowPill extends PanelMenu.Button {
                 this._lastAppId = appId;
             }
         } else {
-            this._clearIcon();
+            const desktopIconId = '__bolt_desktop__';
+            if (this._lastAppId !== desktopIconId || !this._iconBin.get_child()) {
+                this._clearIcon();
+                const fallbackIcon = new St.Icon({
+                    icon_name: 'user-desktop-symbolic',
+                    style_class: 'system-status-icon',
+                });
+                fallbackIcon.y_align = Clutter.ActorAlign.CENTER;
+                this._iconBin.set_child(fallbackIcon);
+                this._iconBin.show();
+                this._lastAppId = desktopIconId;
+            }
         }
 
         this._label.text = text;
@@ -221,7 +228,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         });
 
         this._wsSignals.push(
-            this._workspaceManager.connect('n-workspaces', () => this._rebuild()),
+            this._workspaceManager.connect('notify::n-workspaces', () => this._rebuild()),
             this._workspaceManager.connect('active-workspace-changed', () => this._rebuild()),
             global.display.connect('notify::focus-window', () => this._rebuild()),
         );
