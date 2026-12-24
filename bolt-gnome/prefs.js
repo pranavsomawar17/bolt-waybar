@@ -23,7 +23,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
 
         const enhanceTopBarRow = new Adw.SwitchRow({
             title: 'Use Bolt floating pill top bar',
-            subtitle: 'Transparent top panel, dark #111113 pills, left clock, center workspace capsule, and right status pills',
+            subtitle: 'Transparent bar with #111113 pills, left clock & app, center Pac-Man workspaces, and unified right status pill',
         });
         topBarGroup.add(enhanceTopBarRow);
         settings.bind('enhance-top-bar', enhanceTopBarRow, 'active', Gio.SettingsBindFlags.DEFAULT);
@@ -141,7 +141,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
         }));
 
         shortcutsGroup.add(new Adw.ActionRow({
-            title: 'Left Clock pill & Right Bell pill',
+            title: 'Left Clock / Notifications pill',
             subtitle: 'Left-click: Calendar & Notifications   ·   Middle-click: Copy latest notification   ·   Right-click: Do Not Disturb',
         }));
 

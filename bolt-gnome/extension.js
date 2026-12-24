@@ -167,7 +167,7 @@ class BoltWindowPill extends PanelMenu.Button {
             const appId = app.get_id() ?? appName;
             if (this._lastAppId !== appId || !this._iconBin.get_child()) {
                 this._clearIcon();
-                const tex = app.create_icon_texture(15);
+                const tex = app.create_icon_texture(16);
                 tex.y_align = Clutter.ActorAlign.CENTER;
                 this._iconBin.set_child(tex);
                 this._iconBin.show();
@@ -363,7 +363,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
                 continue;
             seenIds.add(id);
 
-            const icon = app.create_icon_texture(14);
+            const icon = app.create_icon_texture(16);
             icon.add_style_class_name('bolt-ws-app-icon');
             icon.y_align = Clutter.ActorAlign.CENTER;
             container.add_child(icon);
@@ -371,142 +371,6 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         }
 
         return added;
-    }
-});
-
-const BoltNotificationButton = GObject.registerClass(
-class BoltNotificationButton extends PanelMenu.Button {
-    _init(onCopyLatest, notifSettings) {
-        super._init(0.5, 'Notifications', true);
-
-        this._onCopyLatest = onCopyLatest;
-        this._notifSettings = notifSettings;
-
-        this.add_style_class_name('bolt-pill');
-        this.add_style_class_name('bolt-notif-pill');
-        this.accessible_name = 'Notifications';
-
-        const box = new St.BoxLayout({
-            style_class: 'bolt-notif-box',
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this.add_child(box);
-
-        this._icon = new St.Icon({
-            icon_name: 'preferences-system-notifications-symbolic',
-            style_class: 'system-status-icon bolt-notif-icon',
-        });
-        box.add_child(this._icon);
-
-        this._badgeDot = new St.Widget({
-            style_class: 'bolt-notif-dot',
-            y_align: Clutter.ActorAlign.CENTER,
-            visible: false,
-        });
-        box.add_child(this._badgeDot);
-
-        this._clickGesture?.set_enabled(false);
-        this.connect('button-press-event', this._onButtonPress.bind(this));
-
-        this._sourceSignals = new Map();
-        this._trayIds = [
-            Main.messageTray.connect('source-added', (_tray, source) => {
-                this._trackSource(source);
-                this.syncState();
-            }),
-        ];
-        this._bannerId = this._notifSettings.connect('changed::show-banners', () => this.syncState());
-
-        for (const source of Main.messageTray.getSources())
-            this._trackSource(source);
-
-        this.connect('destroy', () => {
-            for (const id of this._trayIds)
-                Main.messageTray?.disconnect(id);
-            this._trayIds = [];
-
-            if (this._bannerId && this._notifSettings)
-                this._notifSettings.disconnect(this._bannerId);
-            this._bannerId = 0;
-
-            for (const [source, ids] of this._sourceSignals.entries()) {
-                for (const id of ids) {
-                    if (GObject.signal_handler_is_connected(source, id))
-                        source.disconnect(id);
-                }
-            }
-            this._sourceSignals.clear();
-        });
-
-        this.syncState();
-    }
-
-    _trackSource(source) {
-        if (!source || this._sourceSignals.has(source))
-            return;
-
-        const ids = [
-            source.connect('notification-added', () => this.syncState()),
-            source.connect('notify::count', () => this.syncState()),
-            source.connect('destroy', () => {
-                const tracked = this._sourceSignals.get(source);
-                if (tracked) {
-                    for (const id of tracked) {
-                        if (GObject.signal_handler_is_connected(source, id))
-                            source.disconnect(id);
-                    }
-                    this._sourceSignals.delete(source);
-                }
-                this.syncState();
-            }),
-        ];
-        this._sourceSignals.set(source, ids);
-    }
-
-    syncState() {
-        const showBanners = this._notifSettings?.get_boolean('show-banners') ?? true;
-        const hasUnread = (Main.messageTray?.getSources() ?? []).some(
-            source => (source.notifications?.length ?? 0) > 0
-        );
-
-        this.remove_style_class_name('bolt-notif-dnd');
-        this.remove_style_class_name('bolt-notif-unread');
-
-        if (!showBanners) {
-            this._icon.icon_name = 'notifications-disabled-symbolic';
-            this.add_style_class_name('bolt-notif-dnd');
-            this._badgeDot.hide();
-        } else {
-            this._icon.icon_name = 'preferences-system-notifications-symbolic';
-            if (hasUnread) {
-                this.add_style_class_name('bolt-notif-unread');
-                this._badgeDot.show();
-            } else {
-                this._badgeDot.hide();
-            }
-        }
-    }
-
-    _onButtonPress(_actor, event) {
-        const button = event.get_button();
-        if (button === Clutter.BUTTON_PRIMARY) {
-            Main.panel.statusArea.dateMenu?.menu?.toggle();
-            return Clutter.EVENT_STOP;
-        }
-
-        if (button === Clutter.BUTTON_MIDDLE) {
-            this._onCopyLatest();
-            return Clutter.EVENT_STOP;
-        }
-
-        if (button === Clutter.BUTTON_SECONDARY) {
-            const current = this._notifSettings.get_boolean('show-banners');
-            this._notifSettings.set_boolean('show-banners', !current);
-            this.syncState();
-            return Clutter.EVENT_STOP;
-        }
-
-        return Clutter.EVENT_PROPAGATE;
     }
 });
 
@@ -586,8 +450,9 @@ export default class BoltGnomeExtension extends Extension {
         this._appButton = null;
         this._windowButton = null;
         this._workspacesButton = null;
-        this._notifButton = null;
         this._powerButton = null;
+        this._qsChildAddedSignalId = 0;
+        this._systemSyncProto = null;
 
         this._hidActivities = false;
         this._dateMenuMoved = false;
@@ -848,21 +713,9 @@ export default class BoltGnomeExtension extends Extension {
     _attachRightPills() {
         const quickSettings = Main.panel.statusArea.quickSettings;
         if (quickSettings) {
-            quickSettings.add_style_class_name('bolt-qs-container');
+            quickSettings.add_style_class_name('bolt-qs-pill');
             quickSettings._indicators?.add_style_class_name('bolt-qs-strip');
-        }
-
-        if (!this._notifButton) {
-            this._notifButton = new BoltNotificationButton(
-                () => this._copyLatestNotification(),
-                this._notifSettings
-            );
-            Main.panel.addToStatusArea(
-                'bolt-notifications',
-                this._notifButton,
-                Main.panel._rightBox.get_n_children(),
-                'right'
-            );
+            this._ensureBatteryNumberMode(quickSettings);
         }
 
         const showPowerPill = this._settings.get_boolean('show-power-pill');
@@ -878,6 +731,48 @@ export default class BoltGnomeExtension extends Extension {
             this._powerButton.destroy();
             this._powerButton = null;
         }
+    }
+
+    _ensureBatteryNumberMode(quickSettings) {
+        if (quickSettings._system) {
+            this._patchSystemIndicator(quickSettings._system);
+            return;
+        }
+
+        if (!this._qsChildAddedSignalId && quickSettings._indicators) {
+            this._qsChildAddedSignalId = quickSettings._indicators.connect('child-added', () => {
+                if (quickSettings._system) {
+                    if (this._qsChildAddedSignalId) {
+                        quickSettings._indicators.disconnect(this._qsChildAddedSignalId);
+                        this._qsChildAddedSignalId = 0;
+                    }
+                    this._patchSystemIndicator(quickSettings._system);
+                }
+            });
+        }
+    }
+
+    _patchSystemIndicator(systemIndicator) {
+        if (!systemIndicator || this._systemSyncProto)
+            return;
+
+        this._systemSyncProto = Object.getPrototypeOf(systemIndicator);
+        const ext = this;
+        this._injectionManager.overrideMethod(
+            this._systemSyncProto,
+            '_sync',
+            originalMethod => {
+                return function (...args) {
+                    originalMethod.apply(this, args);
+                    const hasBattery = Boolean(this._systemItem?.powerToggle?.visible);
+                    if (hasBattery && ext._settings?.get_boolean('enhance-top-bar')) {
+                        this._percentageLabel?.show();
+                        this._indicator?.hide();
+                    }
+                };
+            }
+        );
+        systemIndicator._sync();
     }
 
     _teardownTopBar() {
@@ -903,11 +798,6 @@ export default class BoltGnomeExtension extends Extension {
             this._workspacesButton = null;
         }
 
-        if (this._notifButton) {
-            this._notifButton.destroy();
-            this._notifButton = null;
-        }
-
         if (this._powerButton) {
             this._powerButton.destroy();
             this._powerButton = null;
@@ -915,8 +805,20 @@ export default class BoltGnomeExtension extends Extension {
 
         const quickSettings = Main.panel.statusArea.quickSettings;
         if (quickSettings) {
-            quickSettings.remove_style_class_name('bolt-qs-container');
+            if (this._qsChildAddedSignalId && quickSettings._indicators) {
+                quickSettings._indicators.disconnect(this._qsChildAddedSignalId);
+                this._qsChildAddedSignalId = 0;
+            }
+            quickSettings.remove_style_class_name('bolt-qs-pill');
             quickSettings._indicators?.remove_style_class_name('bolt-qs-strip');
+            if (this._systemSyncProto) {
+                this._injectionManager?.restoreMethod(this._systemSyncProto, '_sync');
+                this._systemSyncProto = null;
+            }
+            if (quickSettings._system) {
+                quickSettings._system._indicator?.show();
+                quickSettings._system._sync?.();
+            }
         }
 
         const dateMenu = Main.panel.statusArea.dateMenu;
@@ -1003,8 +905,6 @@ export default class BoltGnomeExtension extends Extension {
             dateMenu.remove_style_class_name('bolt-dnd-muted');
         else
             dateMenu.add_style_class_name('bolt-dnd-muted');
-
-        this._notifButton?.syncState();
     }
 
     _copyLatestNotification() {
@@ -1037,20 +937,17 @@ export default class BoltGnomeExtension extends Extension {
     }
 
     _flashCopied() {
-        const targets = [
-            Main.panel.statusArea.dateMenu,
-            this._notifButton,
-        ].filter(Boolean);
+        const dateMenu = Main.panel.statusArea.dateMenu;
+        if (!dateMenu)
+            return;
 
-        for (const actor of targets)
-            actor.add_style_class_name('bolt-copied-flash');
+        dateMenu.add_style_class_name('bolt-copied-flash');
 
         if (this._flashTimeoutId)
             GLib.Source.remove(this._flashTimeoutId);
 
         this._flashTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
             Main.panel.statusArea.dateMenu?.remove_style_class_name('bolt-copied-flash');
-            this._notifButton?.remove_style_class_name('bolt-copied-flash');
             this._flashTimeoutId = 0;
             return GLib.SOURCE_REMOVE;
         });

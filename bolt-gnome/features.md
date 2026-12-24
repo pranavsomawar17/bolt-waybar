@@ -5,13 +5,12 @@ A GNOME-native extension (GNOME Shell 51) in `bolt-gnome/` that restyles and reo
 ## Top Bar Replacement (`Main.panel`)
 
 - [x] **Single Native Bar (No Second Bar):** Replaces/restyles GNOME Shell's existing `Main.panel` in-place and restores all stock widgets, parents, clock text, and gestures cleanly on disable.
-- [x] **Bolt Waybar Floating Pill Look:** Transparent `#panel` background with dark `#111113` rounded (`14px`) pills, subtle hairline border (`rgba(255,255,255,0.08)`), `#222226` hover state, and consistent spacing across normal desktop and Overview modes.
+- [x] **Bolt Waybar Floating Pill Look:** Transparent `#panel` (`3.35em` tall) with plump dark `#111113` rounded (`16px`) pills, subtle hairline border (`rgba(255,255,255,0.08)`), `#222226` hover state, and consistent spacing across normal desktop and Overview modes.
 - [x] **Top-Left App Launcher Icon (`bolt-appmenu`):** Native `view-app-grid-symbolic` dark pill at left index `0` (`Left-click`: Applications Grid, `Right-click`: Activities Overview).
-- [x] **Left Clock & Calendar Pill (`dateMenu`):** Reparented into the left box alongside the launcher with clock icon and Bolt `HH:MM | Day, DD Mon` (or 12h) formatting, native GNOME Calendar & Notifications popover on left-click, middle-click copy latest notification, and right-click Do Not Disturb toggle.
+- [x] **Left Clock & Notifications Pill (`dateMenu`):** Reparented into the left box alongside the launcher with clock icon and Bolt `HH:MM | Day, DD Mon` (or 12h) formatting, covering Calendar & Notifications on left-click (so no extra right-side message island is needed), middle-click copy latest notification, and right-click Do Not Disturb toggle.
 - [x] **Left Active App Name Pill (`bolt-window-title`):** Displays the focused application's icon and name beside the clock pill (falling back to `Desktop` when empty, with `App name`, `App name · Title`, or `Window title` options in Preferences).
 - [x] **Center Pac-Man & Ghosts Workspaces Capsule (`bolt-workspaces`):** Centered dark capsule highlighting the active workspace with Bolt's Pac-Man icon (`bolt-pacman-symbolic.svg`) + running app icons inside a cyan (`#88d1ec` / `#003544`) pill, lavender ghost icons (`background-app-ghost-symbolic`) for occupied workspaces, and subtle dots for empty ones — supporting click-to-switch, scroll-to-switch, and right-click Overview toggle.
-- [x] **Right Modular System Pills (`quickSettings`):** Keeps GNOME's native Quick Settings functionality while styling each visible indicator (`Volume`, `Network`, `Bluetooth`, green `Power/Battery`) as an individual floating dark pill.
-- [x] **Right Notification Bell & Power Pills (`bolt-notifications`, `bolt-power`):** Dedicated unread/DND-aware notification bell pill and coral-pink (`#f38ba8`) power menu pill (`Lock`, `Suspend`, `Log Out`, `Restart`, `Power Off`).
+- [x] **Right Unified System & Power Pills (`quickSettings`, `bolt-power`):** Combines GNOME's Quick Settings indicators (`Night Light`, `Network`, `Bluetooth`, `Volume`, `Power Profile`, and green numeric `Battery %` instead of a battery icon) into a single clean `#111113` pill next to the coral-pink (`#f38ba8`) Power Menu pill (`Lock`, `Suspend`, `Log Out`, `Restart`, `Power Off`).
 
 ## Notification Enhancements (`Main.messageTray` + `NotificationMessage`)
 

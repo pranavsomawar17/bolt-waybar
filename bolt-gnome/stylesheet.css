@@ -1,33 +1,33 @@
-/* Waybar-inspired floating dark pill top bar matching Bolt theme while keeping GNOME functionality */
+/* Waybar-inspired thick floating dark pill top bar matching Bolt theme */
 
 #panel.bolt-gnome-panel,
 #panel.bolt-gnome-panel:overview {
     background-color: transparent;
     border: none;
     box-shadow: none;
-    height: 44px;
+    height: 3.35em;
     font-weight: 600;
-    font-size: 10.5pt;
+    font-size: 11pt;
 }
 
 #panel.bolt-gnome-panel #panelLeft {
     margin-left: 10px;
-    padding-top: 5px;
-    padding-bottom: 5px;
-    spacing: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    spacing: 8px;
 }
 
 #panel.bolt-gnome-panel #panelCenter {
-    padding-top: 5px;
-    padding-bottom: 5px;
-    spacing: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    spacing: 8px;
 }
 
 #panel.bolt-gnome-panel #panelRight {
     margin-right: 10px;
-    padding-top: 5px;
-    padding-bottom: 5px;
-    spacing: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    spacing: 8px;
 }
 
 /* Base dark floating pill look matching Waybar */
@@ -36,10 +36,10 @@
     background-color: #111113;
     color: #e4e4e7;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: none;
-    -natural-hpadding: 12px;
-    -minimum-hpadding: 8px;
+    -natural-hpadding: 15px;
+    -minimum-hpadding: 10px;
     transition-duration: 150ms;
 }
 
@@ -59,14 +59,18 @@
     box-shadow: none;
 }
 
+#panel.bolt-gnome-panel .panel-button .system-status-icon {
+    icon-size: 16px;
+}
+
 /* Left: App launcher icon pill */
 #panel.bolt-gnome-panel .bolt-appmenu-button {
-    -natural-hpadding: 11px;
-    -minimum-hpadding: 8px;
+    -natural-hpadding: 14px;
+    -minimum-hpadding: 10px;
 }
 
 #panel.bolt-gnome-panel .bolt-appmenu-icon {
-    icon-size: 16px;
+    icon-size: 17px;
     color: #e4e4e7;
     padding: 0;
     margin: 0;
@@ -82,10 +86,10 @@
     background-color: #111113 !important;
     color: #e4e4e7;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 14px !important;
+    border-radius: 16px !important;
     box-shadow: none !important;
-    -natural-hpadding: 13px;
-    -minimum-hpadding: 9px;
+    -natural-hpadding: 15px;
+    -minimum-hpadding: 10px;
 }
 
 #panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:hover,
@@ -103,14 +107,18 @@
 }
 
 #panel.bolt-gnome-panel .bolt-clock-box {
-    spacing: 8px;
+    spacing: 9px;
 }
 
 #panel.bolt-gnome-panel .bolt-clock-icon {
-    icon-size: 14px;
+    icon-size: 16px;
     color: #e4e4e7;
     padding: 0;
     margin: 0;
+}
+
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill.bolt-dnd-muted .bolt-clock-icon {
+    color: #ffb4ab;
 }
 
 #panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill .clock,
@@ -130,33 +138,33 @@
 
 /* Left: Active app / window title pill */
 #panel.bolt-gnome-panel .bolt-window-pill {
-    -natural-hpadding: 13px;
-    -minimum-hpadding: 9px;
+    -natural-hpadding: 15px;
+    -minimum-hpadding: 10px;
 }
 
 #panel.bolt-gnome-panel .bolt-window-box {
-    spacing: 7px;
+    spacing: 8px;
 }
 
 #panel.bolt-gnome-panel .bolt-window-icon StIcon {
-    icon-size: 15px;
+    icon-size: 16px;
 }
 
 #panel.bolt-gnome-panel .bolt-window-label {
     font-weight: 600;
-    font-size: 10pt;
+    font-size: 10.5pt;
     color: #e4e4e7;
     max-width: 260px;
 }
 
-/* Center: Floating workspace capsule with cyan active pill */
+/* Center: Floating Pac-Man & Ghosts workspace capsule */
 #panel.bolt-gnome-panel .bolt-workspaces-capsule,
 #panel.bolt-gnome-panel:overview .bolt-workspaces-capsule {
     background-color: #111113;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    -natural-hpadding: 5px;
-    -minimum-hpadding: 5px;
+    border-radius: 18px;
+    -natural-hpadding: 7px;
+    -minimum-hpadding: 7px;
 }
 
 #panel.bolt-gnome-panel .bolt-workspaces-capsule:hover,
@@ -166,14 +174,14 @@
 }
 
 #panel.bolt-gnome-panel .bolt-workspaces-box {
-    spacing: 4px;
-    padding: 2px 0;
+    spacing: 6px;
+    padding: 3px 0;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-item {
-    border-radius: 12px;
-    padding: 2px 7px;
-    min-height: 22px;
+    border-radius: 14px;
+    padding: 3px 9px;
+    min-height: 28px;
     background-color: transparent;
     color: #c3c3eb;
     transition-duration: 150ms;
@@ -187,8 +195,8 @@
 #panel.bolt-gnome-panel .bolt-ws-item.active {
     background-color: #88d1ec;
     color: #003544;
-    padding: 2px 11px;
-    border-radius: 12px;
+    padding: 3px 14px;
+    border-radius: 14px;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-item.active:hover {
@@ -197,17 +205,17 @@
 }
 
 #panel.bolt-gnome-panel .bolt-ws-item-box {
-    spacing: 5px;
+    spacing: 6px;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-pacman-icon {
-    icon-size: 14px;
+    icon-size: 16px;
     color: #003544;
     -st-icon-style: symbolic;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-ghost-icon {
-    icon-size: 14px;
+    icon-size: 16px;
     color: #c3c3eb;
     -st-icon-style: symbolic;
 }
@@ -218,19 +226,19 @@
 
 #panel.bolt-gnome-panel .bolt-ws-number {
     font-weight: 700;
-    font-size: 9.5pt;
+    font-size: 10pt;
     color: #003544;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-app-icon {
-    icon-size: 14px;
+    icon-size: 16px;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-dot {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 99px;
-    margin: 0 3px;
+    margin: 0 4px;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-dot.empty {
@@ -242,92 +250,65 @@
 }
 
 #panel.bolt-gnome-panel .bolt-ws-active-dot {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 99px;
     background-color: #003544;
 }
 
-/* Right: Split QuickSettings indicators into individual Waybar-style dark pills */
-#panel.bolt-gnome-panel .panel-button.bolt-qs-container,
-#panel.bolt-gnome-panel:overview .panel-button.bolt-qs-container {
-    background-color: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    -natural-hpadding: 0;
-    -minimum-hpadding: 0;
-}
-
-#panel.bolt-gnome-panel .bolt-qs-strip {
-    spacing: 6px;
-    padding: 0;
-}
-
-#panel.bolt-gnome-panel .bolt-qs-strip > .panel-status-indicators-box {
+/* Right: Unified combined QuickSettings pill with numeric battery percentage */
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill,
+#panel.bolt-gnome-panel:overview .panel-button.bolt-qs-pill {
     background-color: #111113;
     color: #e4e4e7;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 0 11px;
-    spacing: 5px;
+    border-radius: 16px;
+    -natural-hpadding: 15px;
+    -minimum-hpadding: 10px;
 }
 
-#panel.bolt-gnome-panel .bolt-qs-container:hover .bolt-qs-strip > .panel-status-indicators-box,
-#panel.bolt-gnome-panel .bolt-qs-container:checked .bolt-qs-strip > .panel-status-indicators-box {
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:hover,
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:focus {
     background-color: #222226;
 }
 
-#panel.bolt-gnome-panel .bolt-qs-strip > .panel-status-indicators-box.power-status {
-    color: #a6e3a1;
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:checked,
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:active {
+    background-color: #28282d;
 }
 
-#panel.bolt-gnome-panel .bolt-qs-strip > .panel-status-indicators-box > .system-status-icon {
-    margin: 0;
+#panel.bolt-gnome-panel .bolt-qs-pill .bolt-qs-strip {
+    spacing: 11px;
     padding: 0;
 }
 
-/* Right: Notification bell pill */
-#panel.bolt-gnome-panel .bolt-notif-pill {
-    -natural-hpadding: 11px;
-    -minimum-hpadding: 8px;
-}
-
-#panel.bolt-gnome-panel .bolt-notif-box {
+#panel.bolt-gnome-panel .bolt-qs-pill .bolt-qs-strip > .panel-status-indicators-box {
     spacing: 5px;
-}
-
-#panel.bolt-gnome-panel .bolt-notif-icon {
-    icon-size: 15px;
     padding: 0;
     margin: 0;
-    color: #e4e4e7;
 }
 
-#panel.bolt-gnome-panel .bolt-notif-pill.bolt-notif-unread .bolt-notif-icon {
-    color: #88d1ec;
+#panel.bolt-gnome-panel .bolt-qs-pill .bolt-qs-strip > .panel-status-indicators-box > .system-status-icon {
+    icon-size: 16px;
+    margin: 0;
+    padding: 0;
 }
 
-#panel.bolt-gnome-panel .bolt-notif-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 99px;
-    background-color: #88d1ec;
-}
-
-#panel.bolt-gnome-panel .bolt-notif-pill.bolt-notif-dnd .bolt-notif-icon,
-#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill.bolt-dnd-muted .bolt-clock-icon {
-    color: #ffb4ab;
+#panel.bolt-gnome-panel .bolt-qs-pill .bolt-qs-strip .power-status {
+    color: #a6e3a1;
+    font-weight: 700;
+    font-size: 10.5pt;
+    font-feature-settings: "tnum";
 }
 
 /* Right: Power pill */
 #panel.bolt-gnome-panel .bolt-power-pill {
-    -natural-hpadding: 11px;
-    -minimum-hpadding: 8px;
+    -natural-hpadding: 13px;
+    -minimum-hpadding: 10px;
 }
 
 #panel.bolt-gnome-panel .bolt-power-icon {
-    icon-size: 15px;
+    icon-size: 16px;
     color: #f38ba8;
     padding: 0;
     margin: 0;

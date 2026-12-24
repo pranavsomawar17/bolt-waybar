@@ -15,9 +15,9 @@ See [features.md](./features.md) for the complete feature checklist.
    - **Center:**
      - Pac-Man & Ghosts Workspace capsule highlighting the active workspace in Bolt cyan (`#88d1ec`) with Pac-Man + running app icons, lavender ghost icons on occupied workspaces, clickable/scroll workspace switching, and right-click Overview toggle.
    - **Right:**
-     - GNOME Quick Settings indicators split into individual floating pills (`Volume`, `Network`, `Bluetooth`, green `Battery/Power`) — clicking still opens GNOME's native Quick Settings menu.
-     - Dedicated Notification Bell pill (unread cyan dot, DND coral icon, same click/middle-click/right-click shortcuts).
+     - Unified GNOME Quick Settings pill combining system indicators cleanly (`Volume`, `Network`, `Bluetooth`, `Night Light`, `Power Profile`, and green numeric `Battery %` instead of a battery icon).
      - Coral-pink (`#f38ba8`) Power Menu pill (left-click Lock/Suspend/Log Out/Restart/Power Off menu, right-click Power Off prompt).
+     - No duplicate message island on the right—notifications stay integrated cleanly inside the left Clock / Calendar popover.
 
 2. **Smart Notifications (`Main.messageTray`)**
    - **OTP / Password Copy**: Adds a one-click `Copy <code>` button when a notification contains a 4–8 digit verification code or temporary password.
