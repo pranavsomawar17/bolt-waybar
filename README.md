@@ -1,148 +1,68 @@
-# Bolt Waybar Theme (ML4W Hyprland)
+# ⚡ Bolt
 
-A clean, dark-pill Waybar theme customized for **ML4W Hyprland**, featuring a system-themed 1-month hover calendar, Pac-Man workspace indicators, SwayNC notification center integration with KDE Connect inline replies & OTP/manual copy, an expandable hardware drawer, a dedicated power menu button, and native ML4W theme switcher support.
+**A sleek, dark floating-pill bar and smart notification experience for Hyprland and GNOME.**
 
-![Waybar Preview](waybar.jpg)
+Designed for crisp readability and zero clutter: `#111113` charcoal pills, animated **Pac-Man workspaces**, an active **app indicator**, system-integrated calendar controls, and notifications that automatically pull out **OTP codes**, **clickable links**, and **expand-on-click summaries**.
 
-### Full Desktop Preview
+![Bolt Bar Preview](waybar.jpg)
+
+---
+
+### Why Bolt?
+- **Pac-Man Workspaces & Active App Pill** — Highlights your active workspace with Pac-Man & live app icons, ghost indicators on occupied workspaces, and the focused app name beside the clock.
+- **Smart Actionable Notifications** — Extracts **4–8 digit OTPs/passwords** (`Copy <code>`), turns URLs, Markdown & HTML links into **↗ Open** buttons, and keeps long messages compact until clicked.
+- **Calendar, Clipboard & DND in One Spot** — Hover/click calendar & notifications on the clock pill, **middle-click** to copy the latest notification, or **right-click** to toggle Do Not Disturb.
+- **Built Native for Both Worlds** — Drop-in **ML4W Waybar + SwayNC** setup on Hyprland (auto-themed via Matugen) and a single-bar **GNOME Shell 51** extension that transforms your existing panel in place.
+
+<details>
+<summary>Full Desktop Preview (Hyprland + Calendar + SwayNC)</summary>
+
 ![Full Desktop Preview](full_preview.jpg)
 
----
-
-## Features
-- **Top-Left Application Launcher (`modules/appmenu.jsonc` + `scripts/app-launcher.sh`):** Simple `󰀻` pill icon at the top-left of Waybar that opens your configured ML4W launcher (`walker` / `rofi`, with `wofi` / `fuzzel` fallback) on left-click and Hyprland keybindings on right-click.
-- **System-Themed 1-Month Hover Calendar (`modules/clock.jsonc` + `scripts/clock-calendar.py`):** Combined time & date pill (`󰥔 HH:MM | Day, DD Mon`) with a simple 1-month hover view styled directly from your live system Matugen colors (`~/.config/waybar/colors.css`) and a solid `@primary`/`@on_primary` highlight box on today's date.
-- **SwayNC Link Open, Password/OTP Copy, Compact Long Messages & KDE Connect (`swaync/` + `scripts/swaync-enhancer.py` + `scripts/swaync-copy.sh`):**
-  - **Open Link Action:** Automatically extracts HTTP/HTTPS links (plain URLs, Markdown links, `<a href="...">` tags) from incoming notifications and adds clickable `↗ Open Link` buttons right on the popup and Control Center card (preserving original actions like inline-reply).
-  - **Compact Long Notifications (Click to Expand):** Long notification bodies (`> 140` chars or `> 2` lines) are trimmed to a concise compact preview by default; clicking the notification expands the full message in-place (and clicking again collapses it).
-  - **Inline Reply:** Enables `"notification-inline-replies": true` with Glass-matched `.inline-reply` styling so you can reply to KDE Connect notifications directly from floating popups or the bell panel.
-  - **Password / OTP Copy & Manual Copy:** Enables `"notification-2fa-action": true` (so clickable `COPY "..."` buttons appear directly on OTP/code notifications, plus `Copy <code>` if a code sits past the compact preview cutoff) alongside manual message/code/link actions via `swaync-copy.sh` (`--copy`, `--copy-code`, `--open-link`).
-  - **Single-Row Quick Toggles:** Keeps the Control Center quick-button grid strictly to **Wi-Fi, Bluetooth, Audio Mute, and Lock** in a single row.
-  - **Preserves ML4W Glass Look:** `install.sh --with-swaync` keeps your existing `~/.config/swaync/themes/glass/` look intact and overlays `bolt-actions.css`.
-- **Native ML4W Theme Switcher Support:** Structured with `config` and `default/` variant folder so it appears automatically in `SUPER + CTRL + T` without modifying `themeswitcher.sh`.
-- **Pac-Man Workspaces:** Custom workspace indicators (`workspace.jsonc` & `workspace.css`) with smooth active transitions.
-- **Expandable Hardware Drawer:** Compact group for CPU, RAM, and disk usage (`modules/ml4w-glass.jsonc`).
-- **Dedicated Power Button:** One-click ML4W power menu (`⏻`) styled in a matching dark pill (`power.jsonc`).
-- **Matugen-Ready Colors:** Reads `tokens/colors.css` and automatically hooks live `~/.config/waybar/colors.css` via `install.sh` (`default/style-custom.css`).
+</details>
 
 ---
 
-## Directory Structure
+## Install
 
-```text
-bolt-waybar/
-├── .gitignore
-├── config                           # Entry config (for ML4W launch.sh)
-├── config.jsonc                     # Entry point, loads all modules
-├── config.sh                        # Theme metadata
-├── install.sh                       # Links theme, live colors & optional SwayNC config
-├── style.css                        # Main stylesheet
-├── waybar.jpg                       # Waybar banner screenshot
-├── full_preview.jpg                 # Full desktop screenshot
-├── default/                         # ML4W theme switcher variant folder
-│   ├── config.sh                    # Theme display name ("Bolt")
-│   └── style.css                    # Imports ../style.css
-├── modules/
-│   ├── appmenu.jsonc                # Top-left application launcher icon
-│   ├── audio.jsonc
-│   ├── battery.jsonc
-│   ├── clock.jsonc                  # Combined clock + 1-month hover calendar
-│   ├── connections.jsonc
-│   ├── distro.jsonc
-│   ├── groups.jsonc                 # Drawer grouping
-│   ├── idle-ihibitor.jsonc
-│   ├── ml4w-glass.jsonc
-│   ├── power.jsonc                  # Dedicated power menu button
-│   ├── power-profiles-daemon.jsonc
-│   ├── storage.jsonc
-│   ├── system.jsonc
-│   ├── tray-notif.jsonc             # Tray + SwayNC bell
-│   └── workspace.jsonc              # Pac-Man workspaces
-├── scripts/
-│   ├── app-launcher.sh              # ML4W / Wayland app launcher wrapper
-│   ├── clock-calendar.py            # Simple system-colored 1-month hover calendar
-│   ├── swaync-copy.sh               # Notification save/copy/open-link helper
-│   ├── swaync-enhancer.py           # Link extraction & compact/expand daemon
-│   ├── swaync-waybar.sh             # Starts enhancer daemon + swaync-client -swb
-│   └── workspaces-dnd.py            # Layer-shell DnD workspaces overlay
-├── swaync/                          # SwayNC config & Glass-compatible CSS overlay
-│   ├── bolt-actions.css
-│   ├── config.json
-│   └── style.css
-└── tokens/                          # CSS variables & component styles
-    ├── colors.css                   # Theme color palette
-    ├── batt-clock.css
-    ├── slider.css
-    ├── state.css
-    ├── widget.css
-    └── workspace.css
+```bash
+git clone https://github.com/pranavsomawar17/bolt-waybar.git ~/Projects/bolt-waybar
+cd ~/Projects/bolt-waybar
 ```
 
+### Hyprland (Waybar + SwayNC)
+```bash
+./install.sh --with-swaync
+```
+Then press **`SUPER + CTRL + T`** to pick **Bolt** in the ML4W switcher (or reload with **`SUPER + SHIFT + B`**).
+*Requires: `waybar`, `swaync`, `wl-clipboard`, `python3`, `python3-gobject`, `xdg-utils`, and `JetBrainsMono Nerd Font` (`kdeconnect` optional for inline SMS replies).*
+
+### GNOME (GNOME Shell 51)
+```bash
+./bolt-gnome/install.sh
+```
+Log out and back in on Wayland (`Alt+F2` → `r` on X11), then enable & configure:
+```bash
+gnome-extensions enable bolt-gnome@pranavsomawar17.github.io
+gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
+```
+*Requires GNOME Shell 51 and `glib-compile-schemas`. Replaces your existing top bar in place — see [GNOME Features](bolt-gnome/features.md).*
+
 ---
 
-## Dependencies
+## Quick Controls
 
-| Package | Purpose |
+| Element | Action |
 | --- | --- |
-| [Waybar](https://github.com/Alexays/Waybar) | Status bar |
-| [SwayNC](https://github.com/ErikReider/SwayNotificationCenter) | Notification center |
-| `wl-clipboard` (`wl-copy`) | Clipboard copy helper |
-| `python3`, `python3-gobject` | HTML cleanup, OTP/link extraction, enhancer daemon & KDE Connect D-Bus fallback |
-| `xdg-utils` (`xdg-open`) | Opens extracted notification links in your default browser |
-| [KDE Connect](https://kdeconnect.kde.org/) *(optional)* | Phone notifications & inline replies |
-| [nm-applet](https://wiki.archlinux.org/title/NetworkManager) | Network manager tray applet |
-| [blueman](https://wiki.archlinux.org/title/Blueman) | Bluetooth manager |
-| [PipeWire](https://wiki.archlinux.org/title/PipeWire) / [PulseAudio](https://wiki.archlinux.org/title/PulseAudio) | Audio controls |
-| JetBrainsMono Nerd Font | Icons and glyphs |
+| **App Launcher** | Left-click: App Launcher / Grid · Right-click: Keybindings (Hyprland) / Overview (GNOME) |
+| **Clock / Date** | Hover / Click: 1-month Calendar & Notifications (GNOME) · Full date toggle (Hyprland) |
+| **Workspaces** | Click or scroll to switch between Pac-Man workspaces |
+| **Notifications** | Auto **Copy** OTP buttons, **↗ Open** links, click body to expand · Right-click DND & middle-click copy (Bell on Hyprland / Clock on GNOME) |
+| **Power (`⏻`)** | Quick power menu (`Lock`, `Suspend`, `Log Out`, `Restart`, `Power Off`) |
 
 ---
 
-## Installation
-
-1. **Clone and link into `~/.config/waybar/themes/bolt`:**
-   ```bash
-   git clone https://github.com/pranavsomawar17/bolt-waybar.git ~/Projects/bolt-waybar
-   cd ~/Projects/bolt-waybar
-   ./install.sh
-   ```
-   To also install the SwayNC config & Glass-compatible inline-reply / copy-button styling (backs up existing `~/.config/swaync/` files and preserves ML4W's `themes/glass` look if present):
-   ```bash
-   ./install.sh --with-swaync
-   ```
-   *(Important: Waybar expects the theme at `~/.config/waybar/themes/bolt` because `config.jsonc` loads modules from `~/.config/waybar/themes/bolt/modules/*.jsonc`.)*
-
-2. **Activate the theme:**
-   * Press **`SUPER + CTRL + T`** to open the ML4W Waybar theme switcher and select **Bolt**.
-   * Or reload Waybar manually with **`SUPER + SHIFT + B`** (or `~/.config/waybar/launch.sh`).
-
----
-
-## Module Interactions
-
-| Module | Interaction | Action |
-| --- | --- | --- |
-| **App Launcher (`󰀻`)** | Left / Right click | Open application launcher (`walker` / `rofi`) / Show keybindings |
-| **Clock / Calendar** | Hover | Simple system-colored 1-month calendar |
-|  | Left click | Toggle full date format on bar |
-| **Workspaces** | Left click / Scroll | Switch between Pac-Man workspaces |
-| **Network** | Left / Right click | Show / hide `nm-applet` in tray |
-| **Bluetooth** | Left / Right click | Open `blueman-manager` / Toggle Bluetooth power |
-| **SwayNC (`󰂚`)** | Left click | Open/close notification panel |
-|  | Right click | Toggle Do Not Disturb |
-|  | Middle click | Manually copy latest notification message (`wl-copy`) |
-| **Power Profiles** | Left click | Cycle Power Saver / Balanced / Performance |
-| **Power Menu (`⏻`)** | Left click | Open ML4W power menu |
-
----
-
-## Customization
-
-* **Colors:** Edit `tokens/colors.css` or let `install.sh` hook `~/.config/waybar/colors.css` automatically so `matugen` wallpaper updates theme your bar and calendar.
-* **Modules:** Enable, disable, or reorder modules in `config.jsonc` and `config` under `modules-left`, `modules-center`, and `modules-right`.
-
----
-
-## Acknowledgments
-
-* **[Waybar](https://github.com/Alexays/Waybar)** — Created by Alexays.
-* Based on the **Athena** Waybar structure by Muhammad Haikal Hakim, customized into **Bolt** for ML4W Hyprland by [Pranav Somawar](https://github.com/pranavsomawar17).
+## Customization & Credits
+- **Hyprland:** Tweak palette in `tokens/colors.css` (live `~/.config/waybar/colors.css` is linked automatically via `install.sh`) or reorder modules in `config.jsonc`.
+- **GNOME:** Customize layout, battery readout, compact length threshold, and action visibility in `gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io`.
+- Based on [Waybar](https://github.com/Alexays/Waybar) (Athena structure) & [SwayNC](https://github.com/ErikReider/SwayNotificationCenter), crafted for Hyprland & GNOME by [Pranav Somawar](https://github.com/pranavsomawar17).
