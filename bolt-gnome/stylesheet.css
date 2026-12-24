@@ -1,0 +1,341 @@
+/* Waybar-inspired floating dark pill top bar matching Bolt theme while keeping GNOME functionality */
+
+#panel.bolt-gnome-panel,
+#panel.bolt-gnome-panel:overview {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    height: 44px;
+    font-weight: 600;
+    font-size: 10.5pt;
+}
+
+#panel.bolt-gnome-panel #panelLeft {
+    margin-left: 10px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    spacing: 6px;
+}
+
+#panel.bolt-gnome-panel #panelCenter {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    spacing: 6px;
+}
+
+#panel.bolt-gnome-panel #panelRight {
+    margin-right: 10px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    spacing: 6px;
+}
+
+/* Base dark floating pill look matching Waybar */
+#panel.bolt-gnome-panel .panel-button,
+#panel.bolt-gnome-panel:overview .panel-button {
+    background-color: #111113;
+    color: #e4e4e7;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    box-shadow: none;
+    -natural-hpadding: 12px;
+    -minimum-hpadding: 8px;
+    transition-duration: 150ms;
+}
+
+#panel.bolt-gnome-panel .panel-button:hover,
+#panel.bolt-gnome-panel .panel-button:focus,
+#panel.bolt-gnome-panel:overview .panel-button:hover,
+#panel.bolt-gnome-panel:overview .panel-button:focus {
+    background-color: #222226;
+    box-shadow: none;
+}
+
+#panel.bolt-gnome-panel .panel-button:active,
+#panel.bolt-gnome-panel .panel-button:checked,
+#panel.bolt-gnome-panel:overview .panel-button:active,
+#panel.bolt-gnome-panel:overview .panel-button:checked {
+    background-color: #28282d;
+    box-shadow: none;
+}
+
+/* Left: App launcher icon pill */
+#panel.bolt-gnome-panel .bolt-appmenu-button {
+    -natural-hpadding: 11px;
+    -minimum-hpadding: 8px;
+}
+
+#panel.bolt-gnome-panel .bolt-appmenu-icon {
+    icon-size: 16px;
+    color: #e4e4e7;
+    padding: 0;
+    margin: 0;
+}
+
+#panel.bolt-gnome-panel .bolt-appmenu-button:hover .bolt-appmenu-icon {
+    color: #88d1ec;
+}
+
+/* Left: Clock & Calendar pill (overrides GNOME's !important .clock-display rules) */
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill {
+    background-color: #111113 !important;
+    color: #e4e4e7;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    -natural-hpadding: 13px;
+    -minimum-hpadding: 9px;
+}
+
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:hover,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:focus,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill:hover {
+    background-color: #222226 !important;
+    box-shadow: none !important;
+}
+
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:checked,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:active,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill:checked {
+    background-color: #28282d !important;
+    box-shadow: none !important;
+}
+
+#panel.bolt-gnome-panel .bolt-clock-box {
+    spacing: 8px;
+}
+
+#panel.bolt-gnome-panel .bolt-clock-icon {
+    icon-size: 14px;
+    color: #e4e4e7;
+    padding: 0;
+    margin: 0;
+}
+
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill .clock,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:hover .clock,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:focus .clock,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:active .clock,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:checked .clock,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill .clock,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill:hover .clock {
+    background: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0;
+    margin: 0;
+    font-feature-settings: "tnum";
+}
+
+/* Left: Active app / window title pill */
+#panel.bolt-gnome-panel .bolt-window-pill {
+    -natural-hpadding: 13px;
+    -minimum-hpadding: 9px;
+}
+
+#panel.bolt-gnome-panel .bolt-window-box {
+    spacing: 7px;
+}
+
+#panel.bolt-gnome-panel .bolt-window-icon StIcon {
+    icon-size: 15px;
+}
+
+#panel.bolt-gnome-panel .bolt-window-label {
+    font-weight: 600;
+    font-size: 10pt;
+    color: #e4e4e7;
+    max-width: 260px;
+}
+
+/* Center: Floating workspace capsule with cyan active pill */
+#panel.bolt-gnome-panel .bolt-workspaces-capsule,
+#panel.bolt-gnome-panel:overview .bolt-workspaces-capsule {
+    background-color: #111113;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    -natural-hpadding: 5px;
+    -minimum-hpadding: 5px;
+}
+
+#panel.bolt-gnome-panel .bolt-workspaces-capsule:hover,
+#panel.bolt-gnome-panel .bolt-workspaces-capsule:active,
+#panel.bolt-gnome-panel .bolt-workspaces-capsule:checked {
+    background-color: #111113;
+}
+
+#panel.bolt-gnome-panel .bolt-workspaces-box {
+    spacing: 4px;
+    padding: 2px 0;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item {
+    border-radius: 12px;
+    padding: 2px 7px;
+    min-height: 22px;
+    background-color: transparent;
+    color: #c3c3eb;
+    transition-duration: 150ms;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item:hover {
+    background-color: #252b2d;
+    color: #88d1ec;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.active {
+    background-color: #88d1ec;
+    color: #003544;
+    padding: 2px 11px;
+    border-radius: 12px;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.active:hover {
+    background-color: #9bd9ef;
+    color: #003544;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item-box {
+    spacing: 5px;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-pacman-icon {
+    icon-size: 14px;
+    color: #003544;
+    -st-icon-style: symbolic;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-ghost-icon {
+    icon-size: 14px;
+    color: #c3c3eb;
+    -st-icon-style: symbolic;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item:hover .bolt-ws-ghost-icon {
+    color: #88d1ec;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-number {
+    font-weight: 700;
+    font-size: 9.5pt;
+    color: #003544;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-app-icon {
+    icon-size: 14px;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    margin: 0 3px;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-dot.empty {
+    background-color: #4a5257;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-dot.occupied {
+    background-color: #c3c3eb;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-active-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background-color: #003544;
+}
+
+/* Right: Split QuickSettings indicators into individual Waybar-style dark pills */
+#panel.bolt-gnome-panel .panel-button.bolt-qs-container,
+#panel.bolt-gnome-panel:overview .panel-button.bolt-qs-container {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    -natural-hpadding: 0;
+    -minimum-hpadding: 0;
+}
+
+#panel.bolt-gnome-panel .bolt-qs-strip {
+    spacing: 6px;
+    padding: 0;
+}
+
+#panel.bolt-gnome-panel .bolt-qs-strip > .panel-status-indicators-box {
+    background-color: #111113;
+    color: #e4e4e7;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 0 11px;
+    spacing: 5px;
+}
+
+#panel.bolt-gnome-panel .bolt-qs-container:hover .bolt-qs-strip > .panel-status-indicators-box,
+#panel.bolt-gnome-panel .bolt-qs-container:checked .bolt-qs-strip > .panel-status-indicators-box {
+    background-color: #222226;
+}
+
+#panel.bolt-gnome-panel .bolt-qs-strip > .panel-status-indicators-box.power-status {
+    color: #a6e3a1;
+}
+
+#panel.bolt-gnome-panel .bolt-qs-strip > .panel-status-indicators-box > .system-status-icon {
+    margin: 0;
+    padding: 0;
+}
+
+/* Right: Notification bell pill */
+#panel.bolt-gnome-panel .bolt-notif-pill {
+    -natural-hpadding: 11px;
+    -minimum-hpadding: 8px;
+}
+
+#panel.bolt-gnome-panel .bolt-notif-box {
+    spacing: 5px;
+}
+
+#panel.bolt-gnome-panel .bolt-notif-icon {
+    icon-size: 15px;
+    padding: 0;
+    margin: 0;
+    color: #e4e4e7;
+}
+
+#panel.bolt-gnome-panel .bolt-notif-pill.bolt-notif-unread .bolt-notif-icon {
+    color: #88d1ec;
+}
+
+#panel.bolt-gnome-panel .bolt-notif-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background-color: #88d1ec;
+}
+
+#panel.bolt-gnome-panel .bolt-notif-pill.bolt-notif-dnd .bolt-notif-icon,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill.bolt-dnd-muted .bolt-clock-icon {
+    color: #ffb4ab;
+}
+
+/* Right: Power pill */
+#panel.bolt-gnome-panel .bolt-power-pill {
+    -natural-hpadding: 11px;
+    -minimum-hpadding: 8px;
+}
+
+#panel.bolt-gnome-panel .bolt-power-icon {
+    icon-size: 15px;
+    color: #f38ba8;
+    padding: 0;
+    margin: 0;
+}
+
+/* Clipboard confirmation flash on middle-click copy */
+#panel.bolt-gnome-panel .panel-button.bolt-copied-flash,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill.bolt-copied-flash {
+    background-color: #1b2c33 !important;
+    border-color: #88d1ec !important;
+}

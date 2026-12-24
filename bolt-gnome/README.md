@@ -1,0 +1,46 @@
+# Bolt GNOME
+
+A GNOME Shell extension (target: **GNOME Shell 51**) that transforms GNOME's existing top bar in-place into Bolt's Waybar floating dark pill layout (`waybar.jpg`) and enhances GNOME notifications — without spawning a second bar.
+
+See [features.md](./features.md) for the complete feature checklist.
+
+## What It Does
+
+1. **Waybar-Style Floating Pill Top Bar (`Main.panel`)**
+   - **Transparent panel** with `#111113` floating rounded pills and subtle borders.
+   - **Left:**
+     - App Launcher pill (`view-app-grid-symbolic`: left-click Apps Grid, right-click Overview)
+     - Clock & Calendar pill (`HH:MM | Day, DD Mon` format, left-click Calendar & Notifications, middle-click Copy latest notification, right-click Toggle Do Not Disturb)
+     - Active App pill (shows the active application icon and name beside the clock; configurable for App name, App + Title, or Window title)
+   - **Center:**
+     - Pac-Man & Ghosts Workspace capsule highlighting the active workspace in Bolt cyan (`#88d1ec`) with Pac-Man + running app icons, lavender ghost icons on occupied workspaces, clickable/scroll workspace switching, and right-click Overview toggle.
+   - **Right:**
+     - GNOME Quick Settings indicators split into individual floating pills (`Volume`, `Network`, `Bluetooth`, green `Battery/Power`) — clicking still opens GNOME's native Quick Settings menu.
+     - Dedicated Notification Bell pill (unread cyan dot, DND coral icon, same click/middle-click/right-click shortcuts).
+     - Coral-pink (`#f38ba8`) Power Menu pill (left-click Lock/Suspend/Log Out/Restart/Power Off menu, right-click Power Off prompt).
+
+2. **Smart Notifications (`Main.messageTray`)**
+   - **OTP / Password Copy**: Adds a one-click `Copy <code>` button when a notification contains a 4–8 digit verification code or temporary password.
+   - **Open Link**: Extracts HTTP/HTTPS links (plain URLs, Markdown links, `<a href="...">`, and `www.` links) into clickable `↗ Open ...` buttons.
+   - **Compact Long Messages + Click-to-Expand**: Shortens long messages (`> 140` characters or `> 2` lines by default) to a compact preview. Clicking the notification expands the full text in place; clicking again collapses it.
+
+## Install / Reload
+
+```bash
+cd bolt-gnome
+chmod +x install.sh
+./install.sh
+```
+
+Note: If you already enabled `bolt-gnome` in an active GNOME session, re-run `./install.sh` (to recompile the updated GSettings schema) and reload GNOME Shell (log out/in on Wayland, or `Alt+F2` -> `r` on X11) so the updated `extension.js`, `stylesheet.css`, and `prefs.js` take effect:
+
+```bash
+gnome-extensions enable bolt-gnome@pranavsomawar17.github.io
+gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
+```
+
+To uninstall:
+
+```bash
+./install.sh --uninstall
+```

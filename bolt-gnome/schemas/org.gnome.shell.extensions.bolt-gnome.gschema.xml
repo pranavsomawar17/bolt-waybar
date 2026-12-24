@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.bolt-gnome" path="/org/gnome/shell/extensions/bolt-gnome/">
+    <key name="enhance-top-bar" type="b">
+      <default>true</default>
+      <summary>Use Bolt floating pill top bar</summary>
+      <description>Transforms GNOME Shell's existing top bar into Waybar-style floating dark pills with left clock/window pills, center workspace capsule, and right status pills.</description>
+    </key>
+    <key name="hide-activities-button" type="b">
+      <default>false</default>
+      <summary>Hide default Activities pill</summary>
+      <description>Hides GNOME's default Activities workspace pill when the centered Bolt workspace capsule is disabled.</description>
+    </key>
+    <key name="show-window-pill" type="b">
+      <default>true</default>
+      <summary>Show active app pill</summary>
+      <description>Displays the active application name and icon inside a pill beside the clock on the left side of the top bar.</description>
+    </key>
+    <key name="window-pill-mode" type="s">
+      <default>'app-name'</default>
+      <choices>
+        <choice value='app-name'/>
+        <choice value='app-and-title'/>
+        <choice value='window-title'/>
+      </choices>
+      <summary>Active app pill display format</summary>
+      <description>Choose whether the left pill displays the active application name, app name with title, or the raw window title.</description>
+    </key>
+    <key name="show-workspace-capsule" type="b">
+      <default>true</default>
+      <summary>Show centered workspace capsule</summary>
+      <description>Replaces the default Activities dots with a centered dark workspace pill highlighting the active workspace in cyan.</description>
+    </key>
+    <key name="show-power-pill" type="b">
+      <default>true</default>
+      <summary>Show power menu pill</summary>
+      <description>Adds a dedicated power menu pill on the far right of the top bar.</description>
+    </key>
+    <key name="enable-link-action" type="b">
+      <default>true</default>
+      <summary>Extract links into Open Link buttons</summary>
+      <description>Extracts HTTP/HTTPS links from notifications and adds clickable Open Link buttons.</description>
+    </key>
+    <key name="enable-otp-action" type="b">
+      <default>true</default>
+      <summary>Add Copy button for OTP/password codes</summary>
+      <description>Extracts 4-8 digit verification/OTP/password codes from notifications and adds a one-click Copy action button.</description>
+    </key>
+    <key name="compact-long-notifications" type="b">
+      <default>true</default>
+      <summary>Compact long notification messages</summary>
+      <description>Keeps overly long notification bodies compact by default and expands them in-place when clicked.</description>
+    </key>
+    <key name="compact-max-chars" type="i">
+      <default>140</default>
+      <range min="60" max="400"/>
+      <summary>Maximum characters before compacting</summary>
+      <description>Character threshold above which a notification body is shortened to a compact preview.</description>
+    </key>
+    <key name="show-actions-on-compact" type="b">
+      <default>true</default>
+      <summary>Show Open Link and Copy buttons on compact notifications</summary>
+      <description>Keeps notification action buttons visible without needing to hover or expand first.</description>
+    </key>
+  </schema>
+</schemalist>
