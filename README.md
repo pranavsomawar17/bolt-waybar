@@ -62,6 +62,16 @@ gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
 
 ---
 
+## Tech Stack
+
+| Target | Technologies |
+| --- | --- |
+| **Hyprland Bar & Popups** | Waybar, GTK3 CSS, GTK Layer Shell (`GtkLayerShell`), Hyprland IPC, Matugen |
+| **Notifications & Scripts** | SwayNC, Python 3 + PyGObject (`GLib`/`Gio` D-Bus), Bash, `wl-clipboard`, `xdg-utils` |
+| **GNOME Extension** | GJS (ES Modules), GNOME Shell 51 (`St`, `Clutter`, `Meta`, `Shell`), GTK4 + Libadwaita (`Adw`), GSettings, Symbolic SVGs |
+
+---
+
 ## Customization & Credits
 - **Hyprland:** Tweak palette in `tokens/colors.css` (live `~/.config/waybar/colors.css` is linked automatically via `install.sh`) or reorder modules in `config.jsonc`.
 - **GNOME:** Customize layout, battery readout, compact length threshold, and action visibility in `gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io`.

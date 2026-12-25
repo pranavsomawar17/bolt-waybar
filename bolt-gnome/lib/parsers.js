@@ -418,3 +418,61 @@ export function formatActiveWindowLabel(appName, windowTitle, mode = 'app-name',
     return text;
 }
 
+/**
+ * Return the GLib.DateTime strftime format pattern for a clock style, or null for stock GNOME.
+ *
+ * @param {'waybar'|'date-time'|'time-only'|'gnome'} [style='waybar'] Clock format preset.
+ * @param {boolean} [is12h=false] Whether 12-hour clock format is enabled.
+ * @returns {string|null} Format pattern string or null to preserve GNOME's stock label.
+ */
+export function formatClockPattern(style = 'waybar', is12h = false) {
+    if (style === 'gnome')
+        return null;
+
+    const timeFmt = is12h ? '%I:%M %p' : '%H:%M';
+    if (style === 'time-only')
+        return timeFmt;
+    if (style === 'date-time')
+        return `%a, %d %b · ${timeFmt}`;
+
+    return `${timeFmt} | %a, %d %b`;
+}
+
+/**
+ * Normalize a hex color string (#rgb or #rrggbb) into lowercase #rrggbb format.
+ *
+ * @param {string|null|undefined} hex Candidate hex color string.
+ * @param {string} [fallback='#88d1ec'] Fallback color when invalid.
+ * @returns {string} Valid 7-character hex color string.
+ */
+export function parseHexColor(hex, fallback = '#88d1ec') {
+    const raw = String(hex ?? '').trim();
+    const shortMatch = /^#?([0-9a-fA-F]{3})$/.exec(raw);
+    if (shortMatch) {
+        const [r, g, b] = shortMatch[1];
+        return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+    }
+
+    const fullMatch = /^#?([0-9a-fA-F]{6})$/.exec(raw);
+    if (fullMatch)
+        return `#${fullMatch[1].toLowerCase()}`;
+
+    return fallback;
+}
+
+/**
+ * Pick a high-contrast foreground color (#0b1418 or #f8fafc) for a background hex color.
+ *
+ * @param {string|null|undefined} hex Background hex color.
+ * @returns {string} Dark or light foreground hex color.
+ */
+export function pickContrastForeground(hex) {
+    const normalized = parseHexColor(hex);
+    const r = Number.parseInt(normalized.slice(1, 3), 16) / 255;
+    const g = Number.parseInt(normalized.slice(3, 5), 16) / 255;
+    const b = Number.parseInt(normalized.slice(5, 7), 16) / 255;
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return luminance > 0.36 ? '#003544' : '#f8fafc';
+}
+
+

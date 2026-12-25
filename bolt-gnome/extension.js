@@ -13,11 +13,19 @@ import * as MessageList from 'resource:///org/gnome/shell/ui/messageList.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {planNotificationActions, formatActiveWindowLabel} from './lib/parsers.js';
+import {
+    planNotificationActions,
+    formatActiveWindowLabel,
+    formatClockPattern,
+    parseHexColor,
+    pickContrastForeground,
+} from './lib/parsers.js';
 
 const NOTIFICATIONS_SCHEMA = 'org.gnome.desktop.notifications';
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
-const MAX_WINDOW_TITLE_CHARS = 34;
+
+const TRANSPARENCY_CLASSES = ['bolt-bar-transparent', 'bolt-bar-frosted', 'bolt-bar-solid'];
+const RADIUS_CLASSES = ['bolt-radius-rounded', 'bolt-radius-pill', 'bolt-radius-sharp'];
 
 const BoltAppMenuButton = GObject.registerClass(
 class BoltAppMenuButton extends PanelMenu.Button {
@@ -60,10 +68,10 @@ class BoltAppMenuButton extends PanelMenu.Button {
 
 const BoltWindowPill = GObject.registerClass(
 class BoltWindowPill extends PanelMenu.Button {
-    _init(getMode) {
-        super._init(0.0, 'Focused Window', true);
+    _init(getConfig) {
+        super._init(0.0, 'Active App', true);
 
-        this._getMode = getMode;
+        this._getConfig = getConfig;
         this.add_style_class_name('bolt-pill');
         this.add_style_class_name('bolt-window-pill');
 
@@ -130,8 +138,10 @@ class BoltWindowPill extends PanelMenu.Button {
     }
 
     _disconnectFocusedWindow() {
-        if (this._focusedWindow && this._windowTitleSignalId)
-            this._focusedWindow.disconnect(this._windowTitleSignalId);
+        if (this._focusedWindow && this._windowTitleSignalId) {
+            if (GObject.signal_handler_is_connected(this._focusedWindow, this._windowTitleSignalId))
+                this._focusedWindow.disconnect(this._windowTitleSignalId);
+        }
         this._focusedWindow = null;
         this._windowTitleSignalId = 0;
     }
@@ -149,6 +159,7 @@ class BoltWindowPill extends PanelMenu.Button {
     }
 
     _updateLabel() {
+        const cfg = this._getConfig();
         const win = this._focusedWindow ?? global.display.focus_window;
         if (win?.is_skip_taskbar()) {
             this._clearIcon();
@@ -159,11 +170,19 @@ class BoltWindowPill extends PanelMenu.Button {
         const app = (win ? this._windowTracker.get_window_app(win) : null) ?? this._windowTracker.focus_app;
         const rawTitle = (win?.get_title() ?? '').trim();
         const appName = (app?.get_name() || win?.get_wm_class_instance() || win?.get_wm_class() || '').trim();
-        const mode = this._getMode();
-        const formatted = formatActiveWindowLabel(appName, rawTitle, mode, MAX_WINDOW_TITLE_CHARS);
+        const formatted = formatActiveWindowLabel(appName, rawTitle, cfg.mode, cfg.maxChars);
+
+        if (!formatted && cfg.emptyBehavior === 'hide') {
+            this._clearIcon();
+            this.container.hide();
+            return;
+        }
+
         const text = formatted || 'Desktop';
 
-        if (app) {
+        if (!cfg.showIcon) {
+            this._clearIcon();
+        } else if (app) {
             const appId = app.get_id() ?? appName;
             if (this._lastAppId !== appId || !this._iconBin.get_child()) {
                 this._clearIcon();
@@ -196,9 +215,10 @@ class BoltWindowPill extends PanelMenu.Button {
 
 const BoltWorkspacesButton = GObject.registerClass(
 class BoltWorkspacesButton extends PanelMenu.Button {
-    _init(extPath) {
+    _init(extPath, getConfig) {
         super._init(0.5, 'Workspaces', true);
 
+        this._getConfig = getConfig;
         this.add_style_class_name('bolt-pill');
         this.add_style_class_name('bolt-workspaces-capsule');
         this.accessible_name = 'Workspaces';
@@ -218,7 +238,11 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         this._workspaceWindowSignals = new Map();
 
         this._clickGesture?.set_enabled(false);
-        this.connect('scroll-event', (_actor, event) => Main.wm.handleWorkspaceScroll(event));
+        this.connect('scroll-event', (_actor, event) => {
+            if (!this._getConfig().scrollSwitch)
+                return Clutter.EVENT_PROPAGATE;
+            return Main.wm.handleWorkspaceScroll(event);
+        });
         this.connect('button-press-event', (_actor, event) => {
             if (event.get_button() === Clutter.BUTTON_SECONDARY) {
                 Main.overview.toggle();
@@ -237,7 +261,6 @@ class BoltWorkspacesButton extends PanelMenu.Button {
             for (const id of this._wsSignals) {
                 if (!id)
                     continue;
-                // Signals come from either workspaceManager or global.display.
                 if (this._workspaceManager && GObject.signal_handler_is_connected(this._workspaceManager, id))
                     this._workspaceManager.disconnect(id);
                 else if (GObject.signal_handler_is_connected(global.display, id))
@@ -274,6 +297,10 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         this._clearWorkspaceWindowSignals();
         this._box.destroy_all_children();
 
+        const cfg = this._getConfig();
+        const accent = parseHexColor(cfg.accentColor);
+        const contrastFg = pickContrastForeground(accent);
+
         const nWorkspaces = this._workspaceManager.get_n_workspaces();
         const activeIndex = this._workspaceManager.get_active_workspace_index();
 
@@ -290,12 +317,14 @@ class BoltWorkspacesButton extends PanelMenu.Button {
                 can_focus: true,
                 y_align: Clutter.ActorAlign.CENTER,
             });
-            if (isActive)
+            if (isActive) {
                 itemBtn.add_style_class_name('active');
-            else if (isOccupied)
+                itemBtn.set_style(`background-color: ${accent}; color: ${contrastFg};`);
+            } else if (isOccupied) {
                 itemBtn.add_style_class_name('occupied');
-            else
+            } else {
                 itemBtn.add_style_class_name('empty');
+            }
 
             const content = new St.BoxLayout({
                 style_class: 'bolt-ws-item-box',
@@ -303,36 +332,64 @@ class BoltWorkspacesButton extends PanelMenu.Button {
             });
             itemBtn.set_child(content);
 
-            if (isActive) {
-                if (this._pacmanIcon) {
-                    content.add_child(new St.Icon({
-                        gicon: this._pacmanIcon,
-                        style_class: 'bolt-ws-pacman-icon',
-                        y_align: Clutter.ActorAlign.CENTER,
-                    }));
-                } else {
-                    content.add_child(new St.Label({
-                        text: `${i + 1}`,
-                        style_class: 'bolt-ws-number',
-                        y_align: Clutter.ActorAlign.CENTER,
-                    }));
-                }
-
-                this._appendAppIcons(content, windows, 2);
-            } else if (isOccupied) {
-                const ghostCount = Math.min(windows.length, 3);
-                for (let g = 0; g < ghostCount; g++) {
-                    content.add_child(new St.Icon({
-                        icon_name: 'background-app-ghost-symbolic',
-                        style_class: 'bolt-ws-ghost-icon',
-                        y_align: Clutter.ActorAlign.CENTER,
-                    }));
-                }
-            } else {
-                content.add_child(new St.Widget({
-                    style_class: 'bolt-ws-dot empty',
+            if (cfg.style === 'numbers') {
+                const label = new St.Label({
+                    text: `${i + 1}`,
+                    style_class: 'bolt-ws-number',
                     y_align: Clutter.ActorAlign.CENTER,
-                }));
+                });
+                if (isActive)
+                    label.set_style(`color: ${contrastFg};`);
+                content.add_child(label);
+                if (isActive && cfg.showAppIcons)
+                    this._appendAppIcons(content, windows, 2);
+            } else if (cfg.style === 'dots') {
+                const dot = new St.Widget({
+                    style_class: isActive
+                        ? 'bolt-ws-active-dot'
+                        : `bolt-ws-dot ${isOccupied ? 'occupied' : 'empty'}`,
+                    y_align: Clutter.ActorAlign.CENTER,
+                });
+                if (isActive)
+                    dot.set_style(`background-color: ${contrastFg};`);
+                content.add_child(dot);
+            } else {
+                // Default 'pacman' style matching Waybar
+                if (isActive) {
+                    if (this._pacmanIcon) {
+                        const pacman = new St.Icon({
+                            gicon: this._pacmanIcon,
+                            style_class: 'bolt-ws-pacman-icon',
+                            y_align: Clutter.ActorAlign.CENTER,
+                        });
+                        pacman.set_style(`color: ${contrastFg};`);
+                        content.add_child(pacman);
+                    } else {
+                        const badge = new St.Label({
+                            text: `${i + 1}`,
+                            style_class: 'bolt-ws-number',
+                            y_align: Clutter.ActorAlign.CENTER,
+                        });
+                        badge.set_style(`color: ${contrastFg};`);
+                        content.add_child(badge);
+                    }
+                    if (cfg.showAppIcons)
+                        this._appendAppIcons(content, windows, 2);
+                } else if (isOccupied) {
+                    const ghostCount = Math.min(windows.length, 3);
+                    for (let g = 0; g < ghostCount; g++) {
+                        content.add_child(new St.Icon({
+                            icon_name: 'background-app-ghost-symbolic',
+                            style_class: 'bolt-ws-ghost-icon',
+                            y_align: Clutter.ActorAlign.CENTER,
+                        }));
+                    }
+                } else {
+                    content.add_child(new St.Widget({
+                        style_class: 'bolt-ws-dot empty',
+                        y_align: Clutter.ActorAlign.CENTER,
+                    }));
+                }
             }
 
             itemBtn.connect('clicked', () => {
@@ -515,10 +572,24 @@ export default class BoltGnomeExtension extends Extension {
     _setupSettingsWatchers() {
         const topBarKeys = [
             'changed::enhance-top-bar',
+            'changed::bar-height',
+            'changed::bar-transparency',
+            'changed::pill-style',
+            'changed::accent-color',
+            'changed::show-app-launcher',
+            'changed::clock-format-style',
+            'changed::show-clock-icon',
             'changed::hide-activities-button',
             'changed::show-window-pill',
             'changed::window-pill-mode',
+            'changed::show-window-icon',
+            'changed::window-empty-behavior',
+            'changed::window-max-chars',
             'changed::show-workspace-capsule',
+            'changed::workspace-style',
+            'changed::workspace-show-app-icons',
+            'changed::workspace-scroll-switch',
+            'changed::battery-display-mode',
             'changed::show-power-pill',
         ];
         for (const signal of topBarKeys) {
@@ -541,6 +612,47 @@ export default class BoltGnomeExtension extends Extension {
         }
     }
 
+    _getWindowConfig() {
+        return {
+            mode: this._settings?.get_string('window-pill-mode') ?? 'app-name',
+            showIcon: this._settings?.get_boolean('show-window-icon') ?? true,
+            emptyBehavior: this._settings?.get_string('window-empty-behavior') ?? 'desktop',
+            maxChars: this._settings?.get_int('window-max-chars') ?? 34,
+        };
+    }
+
+    _getWorkspaceConfig() {
+        return {
+            style: this._settings?.get_string('workspace-style') ?? 'pacman',
+            showAppIcons: this._settings?.get_boolean('workspace-show-app-icons') ?? true,
+            scrollSwitch: this._settings?.get_boolean('workspace-scroll-switch') ?? true,
+            accentColor: this._settings?.get_string('accent-color') ?? '#88d1ec',
+        };
+    }
+
+    _applyPanelAppearance() {
+        Main.panel.add_style_class_name('bolt-gnome-panel');
+
+        const transparency = this._settings.get_string('bar-transparency');
+        for (const cls of TRANSPARENCY_CLASSES)
+            Main.panel.remove_style_class_name(cls);
+        Main.panel.add_style_class_name(`bolt-bar-${transparency}`);
+
+        const pillStyle = this._settings.get_string('pill-style');
+        for (const cls of RADIUS_CLASSES)
+            Main.panel.remove_style_class_name(cls);
+        Main.panel.add_style_class_name(`bolt-radius-${pillStyle}`);
+
+        const barHeight = this._settings.get_int('bar-height');
+        const padV = barHeight <= 42 ? 3 : barHeight >= 58 ? 7 : 5;
+        Main.panel.set_style(`height: ${barHeight}px;`);
+
+        const padStyle = `padding-top: ${padV}px; padding-bottom: ${padV}px;`;
+        Main.panel._leftBox?.set_style(padStyle);
+        Main.panel._centerBox?.set_style(padStyle);
+        Main.panel._rightBox?.set_style(padStyle);
+    }
+
     _syncTopBar() {
         const enabled = this._settings.get_boolean('enhance-top-bar');
         if (!enabled) {
@@ -548,21 +660,25 @@ export default class BoltGnomeExtension extends Extension {
             return;
         }
 
-        Main.panel.add_style_class_name('bolt-gnome-panel');
+        this._applyPanelAppearance();
 
         // 1. Left: App Launcher pill at index 0
-        if (!this._appButton) {
+        const showLauncher = this._settings.get_boolean('show-app-launcher');
+        if (showLauncher && !this._appButton) {
             this._appButton = new BoltAppMenuButton();
             Main.panel.addToStatusArea('bolt-appmenu', this._appButton, 0, 'left');
+        } else if (!showLauncher && this._appButton) {
+            this._appButton.destroy();
+            this._appButton = null;
         }
 
-        // 2. Move GNOME Clock / DateMenu into Left box right after App Launcher
+        // 2. Move GNOME Clock / DateMenu into Left box and update clock formatting/icon
         this._attachDateMenuEnhancements();
 
         // 3. Left: Active App / Window pill after Clock
         const showWindowPill = this._settings.get_boolean('show-window-pill');
         if (showWindowPill && !this._windowButton) {
-            this._windowButton = new BoltWindowPill(() => this._settings?.get_string('window-pill-mode') ?? 'app-name');
+            this._windowButton = new BoltWindowPill(() => this._getWindowConfig());
             Main.panel.addToStatusArea('bolt-window-title', this._windowButton, 2, 'left');
             this._windowButton._sync();
         } else if (showWindowPill && this._windowButton) {
@@ -572,14 +688,15 @@ export default class BoltGnomeExtension extends Extension {
             this._windowButton = null;
         }
 
-        // Keep left-box pills ordered cleanly: appmenu -> clock -> active app.
         this._enforceLeftOrder();
 
-        // 4. Center: Floating Workspace capsule with Pac-Man + Ghosts
+        // 4. Center: Floating Workspace capsule
         const showWorkspaces = this._settings.get_boolean('show-workspace-capsule');
         if (showWorkspaces && !this._workspacesButton) {
-            this._workspacesButton = new BoltWorkspacesButton(this.path);
+            this._workspacesButton = new BoltWorkspacesButton(this.path, () => this._getWorkspaceConfig());
             Main.panel.addToStatusArea('bolt-workspaces', this._workspacesButton, 0, 'center');
+        } else if (showWorkspaces && this._workspacesButton) {
+            this._workspacesButton._rebuild();
         } else if (!showWorkspaces && this._workspacesButton) {
             this._workspacesButton.destroy();
             this._workspacesButton = null;
@@ -597,7 +714,7 @@ export default class BoltGnomeExtension extends Extension {
             }
         }
 
-        // 5. Right: Split QuickSettings indicators into individual dark pills + Notification + Power pills
+        // 5. Right: Unified QuickSettings pill + Power pill
         this._attachRightPills();
     }
 
@@ -641,6 +758,7 @@ export default class BoltGnomeExtension extends Extension {
 
         const clockDisplay = dateMenu._clockDisplay;
         const clockBox = clockDisplay?.get_parent();
+        const showClockIcon = this._settings.get_boolean('show-clock-icon');
         if (clockBox) {
             clockBox.add_style_class_name('bolt-clock-box');
             if (!this._clockIcon) {
@@ -650,6 +768,7 @@ export default class BoltGnomeExtension extends Extension {
                 });
                 clockBox.insert_child_at_index(this._clockIcon, 0);
             }
+            this._clockIcon.visible = showClockIcon;
         }
 
         if (clockDisplay && !this._clockTextSignalId) {
@@ -657,8 +776,8 @@ export default class BoltGnomeExtension extends Extension {
             this._clockTextSignalId = clockDisplay.connect('notify::text', () => {
                 this._formatClockDisplay();
             });
-            this._formatClockDisplay();
         }
+        this._formatClockDisplay();
 
         if (!this._clockFormatSignalId) {
             this._clockFormatSignalId = this._interfaceSettings.connect(
@@ -689,22 +808,31 @@ export default class BoltGnomeExtension extends Extension {
     }
 
     _formatClockDisplay() {
-        const clockDisplay = Main.panel.statusArea.dateMenu?._clockDisplay;
+        const dateMenu = Main.panel.statusArea.dateMenu;
+        const clockDisplay = dateMenu?._clockDisplay;
         if (!clockDisplay || this._updatingClock)
             return;
 
-        if (clockDisplay.text && !clockDisplay.text.includes('|'))
+        if (clockDisplay.text && !clockDisplay.text.includes('|') && !clockDisplay.text.includes('·'))
             this._lastRawClockText = clockDisplay.text;
 
+        const style = this._settings?.get_string('clock-format-style') ?? 'waybar';
         const use12h = this._interfaceSettings?.get_string('clock-format') === '12h';
-        const fmt = use12h ? '%I:%M %p | %a, %d %b' : '%H:%M | %a, %d %b';
-        const formatted = GLib.DateTime.new_now_local().format(fmt);
-        if (!formatted)
+        const pattern = formatClockPattern(style, use12h);
+
+        let nextText = null;
+        if (pattern === null) {
+            nextText = dateMenu?._clock?.clock || this._lastRawClockText;
+        } else {
+            nextText = GLib.DateTime.new_now_local().format(pattern);
+        }
+
+        if (!nextText || clockDisplay.text === nextText)
             return;
 
         this._updatingClock = true;
         try {
-            clockDisplay.text = formatted;
+            clockDisplay.text = nextText;
         } finally {
             this._updatingClock = false;
         }
@@ -715,7 +843,7 @@ export default class BoltGnomeExtension extends Extension {
         if (quickSettings) {
             quickSettings.add_style_class_name('bolt-qs-pill');
             quickSettings._indicators?.add_style_class_name('bolt-qs-strip');
-            this._ensureBatteryNumberMode(quickSettings);
+            this._ensureBatteryDisplayMode(quickSettings);
         }
 
         const showPowerPill = this._settings.get_boolean('show-power-pill');
@@ -733,9 +861,10 @@ export default class BoltGnomeExtension extends Extension {
         }
     }
 
-    _ensureBatteryNumberMode(quickSettings) {
+    _ensureBatteryDisplayMode(quickSettings) {
         if (quickSettings._system) {
             this._patchSystemIndicator(quickSettings._system);
+            quickSettings._system._sync();
             return;
         }
 
@@ -747,6 +876,7 @@ export default class BoltGnomeExtension extends Extension {
                         this._qsChildAddedSignalId = 0;
                     }
                     this._patchSystemIndicator(quickSettings._system);
+                    quickSettings._system._sync();
                 }
             });
         }
@@ -765,18 +895,36 @@ export default class BoltGnomeExtension extends Extension {
                 return function (...args) {
                     originalMethod.apply(this, args);
                     const hasBattery = Boolean(this._systemItem?.powerToggle?.visible);
-                    if (hasBattery && ext._settings?.get_boolean('enhance-top-bar')) {
+                    if (!hasBattery || !ext._settings?.get_boolean('enhance-top-bar'))
+                        return;
+
+                    const mode = ext._settings.get_string('battery-display-mode');
+                    if (mode === 'number') {
                         this._percentageLabel?.show();
                         this._indicator?.hide();
+                    } else if (mode === 'icon-and-number') {
+                        this._percentageLabel?.show();
+                        this._indicator?.show();
+                    } else if (mode === 'icon') {
+                        this._percentageLabel?.hide();
+                        this._indicator?.show();
                     }
                 };
             }
         );
-        systemIndicator._sync();
     }
 
     _teardownTopBar() {
         Main.panel?.remove_style_class_name('bolt-gnome-panel');
+        for (const cls of TRANSPARENCY_CLASSES)
+            Main.panel?.remove_style_class_name(cls);
+        for (const cls of RADIUS_CLASSES)
+            Main.panel?.remove_style_class_name(cls);
+
+        Main.panel?.set_style(null);
+        Main.panel?._leftBox?.set_style(null);
+        Main.panel?._centerBox?.set_style(null);
+        Main.panel?._rightBox?.set_style(null);
 
         if (this._hidActivities) {
             Main.panel.statusArea.activities?.container?.show();
@@ -826,8 +974,9 @@ export default class BoltGnomeExtension extends Extension {
             const clockDisplay = dateMenu._clockDisplay;
             if (this._clockTextSignalId && clockDisplay) {
                 clockDisplay.disconnect(this._clockTextSignalId);
-                if (this._lastRawClockText)
-                    clockDisplay.text = this._lastRawClockText;
+                const stockText = dateMenu._clock?.clock || this._lastRawClockText;
+                if (stockText)
+                    clockDisplay.text = stockText;
             }
             this._clockTextSignalId = 0;
 
@@ -840,6 +989,7 @@ export default class BoltGnomeExtension extends Extension {
             dateMenu.remove_style_class_name('bolt-clock-pill');
             dateMenu.remove_style_class_name('bolt-dnd-muted');
             dateMenu.remove_style_class_name('bolt-copied-flash');
+            dateMenu.set_style(null);
 
             if (this._dateMenuSignalId) {
                 dateMenu.disconnect(this._dateMenuSignalId);
@@ -880,12 +1030,12 @@ export default class BoltGnomeExtension extends Extension {
             return Clutter.EVENT_STOP;
         }
 
-        if (button === Clutter.BUTTON_MIDDLE) {
+        if (button === Clutter.BUTTON_MIDDLE && this._settings?.get_boolean('clock-middle-click-copy')) {
             this._copyLatestNotification();
             return Clutter.EVENT_STOP;
         }
 
-        if (button === Clutter.BUTTON_SECONDARY) {
+        if (button === Clutter.BUTTON_SECONDARY && this._settings?.get_boolean('clock-right-click-dnd')) {
             const current = this._notifSettings.get_boolean('show-banners');
             this._notifSettings.set_boolean('show-banners', !current);
             this._syncDndVisual();
@@ -941,13 +1091,17 @@ export default class BoltGnomeExtension extends Extension {
         if (!dateMenu)
             return;
 
+        const accent = parseHexColor(this._settings?.get_string('accent-color'));
         dateMenu.add_style_class_name('bolt-copied-flash');
+        dateMenu.set_style(`border-color: ${accent} !important;`);
 
         if (this._flashTimeoutId)
             GLib.Source.remove(this._flashTimeoutId);
 
         this._flashTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
-            Main.panel.statusArea.dateMenu?.remove_style_class_name('bolt-copied-flash');
+            const dm = Main.panel.statusArea.dateMenu;
+            dm?.remove_style_class_name('bolt-copied-flash');
+            dm?.set_style(null);
             this._flashTimeoutId = 0;
             return GLib.SOURCE_REMOVE;
         });

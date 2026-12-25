@@ -1,32 +1,31 @@
 # Bolt GNOME Extension — Features & Status
 
-A GNOME-native extension (GNOME Shell 51) in `bolt-gnome/` that restyles and reorganizes GNOME Shell's existing `Main.panel` into Bolt's Waybar-style floating pill top bar (without spawning a second bar) while adding smart notification actions and compact messages.
+A GNOME-native extension (GNOME Shell 51) in `bolt-gnome/` that restyles and reorganizes GNOME Shell's existing `Main.panel` into Bolt's customizable Waybar-style floating pill top bar (without spawning a second bar) while adding smart notification actions and compact messages.
 
 ## Top Bar Replacement (`Main.panel`)
 
-- [x] **Single Native Bar (No Second Bar):** Replaces/restyles GNOME Shell's existing `Main.panel` in-place and restores all stock widgets, parents, clock text, and gestures cleanly on disable.
-- [x] **Bolt Waybar Floating Pill Look:** Transparent `#panel` (`3.35em` tall) with plump dark `#111113` rounded (`16px`) pills, subtle hairline border (`rgba(255,255,255,0.08)`), `#222226` hover state, and consistent spacing across normal desktop and Overview modes.
-- [x] **Top-Left App Launcher Icon (`bolt-appmenu`):** Native `view-app-grid-symbolic` dark pill at left index `0` (`Left-click`: Applications Grid, `Right-click`: Activities Overview).
-- [x] **Left Clock & Notifications Pill (`dateMenu`):** Reparented into the left box alongside the launcher with clock icon and Bolt `HH:MM | Day, DD Mon` (or 12h) formatting, covering Calendar & Notifications on left-click (so no extra right-side message island is needed), middle-click copy latest notification, and right-click Do Not Disturb toggle.
-- [x] **Left Active App Name Pill (`bolt-window-title`):** Displays the focused application's icon and name beside the clock pill (falling back to `Desktop` when empty, with `App name`, `App name · Title`, or `Window title` options in Preferences).
-- [x] **Center Pac-Man & Ghosts Workspaces Capsule (`bolt-workspaces`):** Centered dark capsule highlighting the active workspace with Bolt's Pac-Man icon (`bolt-pacman-symbolic.svg`) + running app icons inside a cyan (`#88d1ec` / `#003544`) pill, lavender ghost icons (`background-app-ghost-symbolic`) for occupied workspaces, and subtle dots for empty ones — supporting click-to-switch, scroll-to-switch, and right-click Overview toggle.
-- [x] **Right Unified System & Power Pills (`quickSettings`, `bolt-power`):** Combines GNOME's Quick Settings indicators (`Night Light`, `Network`, `Bluetooth`, `Volume`, `Power Profile`, and green numeric `Battery %` instead of a battery icon) into a single clean `#111113` pill next to the coral-pink (`#f38ba8`) Power Menu pill (`Lock`, `Suspend`, `Log Out`, `Restart`, `Power Off`).
+- [x] **Single Native Bar (No Second Bar):** Replaces/restyles GNOME Shell's existing `Main.panel` in-place and restores all stock widgets, parents, clock text, inline styles, and gestures cleanly on disable.
+- [x] **Live Appearance Customization:** Configurable bar thickness (`36–68 px`, default `52`), background style (`Transparent`, `Frosted`, `Solid Dark`), pill corner shape (`Rounded 16px`, `Full 999px`, `Compact 8px`), and accent highlight color (6 presets + full color picker with automatic contrast text).
+- [x] **Top-Left App Launcher Icon (`bolt-appmenu`):** Native `view-app-grid-symbolic` dark pill (`Left-click`: Applications Grid, `Right-click`: Activities Overview), toggleable in preferences.
+- [x] **Left Clock & Notifications Pill (`dateMenu`):** Reparented into the left box with selectable formats (`Waybar`, `Date first`, `Time only`, or `Stock GNOME`), optional clock icon, left-click Calendar & Notifications drawer, and toggleable middle-click copy & right-click Do Not Disturb shortcuts.
+- [x] **Left Active App Pill (`bolt-window-title`):** Displays the focused application's icon and name beside the clock (`App name`, `App name · Title`, or `Window title`), configurable icon visibility, max character limit, and empty workspace behavior (`Show Desktop` or `Hide`).
+- [x] **Center Workspaces Capsule (`bolt-workspaces`):** Centered workspace switcher supporting `Pac-Man & Ghosts` (custom `bolt-pacman-symbolic.svg` + `background-app-ghost-symbolic`), `Numbers`, or `Minimal Dots` styles, toggleable active app icons, click-to-switch, scroll-to-switch, and right-click Overview toggle.
+- [x] **Right Unified System & Power Pills (`quickSettings`, `bolt-power`):** Unified Quick Settings pill supporting `Percentage number only`, `Icon + Percentage`, or `Icon only` battery readout next to the toggleable coral-pink (`#f38ba8`) Power Menu pill.
 
 ## Notification Enhancements (`Main.messageTray` + `NotificationMessage`)
 
 - [x] **Password / OTP Copy (`Copy <code>`):** Detects 4–8 digit verification/OTP/password codes (ignoring URLs, years, and phone numbers) and adds a one-click clipboard copy action button.
 - [x] **Link Extraction (`↗ Open Link`):** Extracts `http://`/`https://` URLs from plain text, Markdown `[label](url)`, `<a href="...">`, and `www.` links, adding up to 2 clickable open-in-browser action buttons.
-- [x] **Compact Long Notifications + Click-to-Expand:** Trims long notification bodies (`> 140` chars or `> 2` lines by default) to a compact preview (`… (Click to expand)`). Clicking the message expands the full text in-place instead of dismissing; clicking again collapses cleanly.
+- [x] **Compact Long Notifications + Click-to-Expand:** Trims long notification bodies (`> 140` chars default, configurable `60–400`) to a compact preview (`… (Click to expand)`). Clicking expands/collapses in place.
 - [x] **Immediate Action Visibility:** Keeps `Copy` / `Open Link` buttons clickable on compact banners without hovering first (`show-actions-on-compact`).
-- [x] **Full Text Preservation:** Middle-click copy, OTP detection, and link extraction always inspect the full uncompacted message even when the preview is shortened.
+- [x] **Live Notification Tester:** Built-in "Send test notification" action inside Preferences to preview OTP, link, and compact formatting immediately.
 
 ## Configuration & Tooling
 
-- [x] **GSettings Schema & Preferences UI (`prefs.js`):** Libadwaita settings dialog (`gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io`) with toggles for top-bar pills and notification behavior.
+- [x] **3-Tab Libadwaita Preferences UI (`prefs.js`):** Organized into **Top Bar**, **Workspaces & System**, and **Notifications** pages with reset-to-defaults support.
 - [x] **Installer Script (`install.sh`):** Compiles schemas, installs via symlink/copy to `~/.local/share/gnome-shell/extensions/`, supports `--uninstall`, and enables the extension.
-- [x] **Unit-Tested Pure Parsers (`lib/parsers.js`):** Verified with `gjs -m` for link extraction, OTP extraction, and compaction boundaries.
+- [x] **Unit-Tested Pure Parsers (`lib/parsers.js`):** Verified with `gjs -m` for link extraction, OTP extraction, compaction boundaries, clock patterns, and color contrast helpers.
 
 ## Planned / Future Ideas
 
 - [ ] **GNOME 47–50 Multi-Version Testing:** Verify compatibility on older GNOME releases in addition to GNOME Shell 51.
-- [ ] **Custom Clock Format Setting:** Allow choosing between Waybar `HH:MM | Day, DD Mon` and stock GNOME date/time format directly in preferences.

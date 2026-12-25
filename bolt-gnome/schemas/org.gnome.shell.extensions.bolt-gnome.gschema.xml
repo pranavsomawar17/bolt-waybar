@@ -4,7 +4,69 @@
     <key name="enhance-top-bar" type="b">
       <default>true</default>
       <summary>Use Bolt floating pill top bar</summary>
-      <description>Transforms GNOME Shell's existing top bar into Waybar-style floating dark pills with left clock/window pills, center workspace capsule, and right status pills.</description>
+      <description>Transforms GNOME Shell's existing top bar into Waybar-style floating dark pills with left clock/app pills, center workspace capsule, and right status pills.</description>
+    </key>
+    <key name="bar-height" type="i">
+      <default>52</default>
+      <range min="36" max="68"/>
+      <summary>Top bar height in pixels</summary>
+      <description>Adjusts the overall height of the top bar and pill padding.</description>
+    </key>
+    <key name="bar-transparency" type="s">
+      <default>'transparent'</default>
+      <choices>
+        <choice value='transparent'/>
+        <choice value='frosted'/>
+        <choice value='solid'/>
+      </choices>
+      <summary>Top bar background mode</summary>
+      <description>Controls whether pills float over a transparent panel, frosted translucent bar, or solid dark bar.</description>
+    </key>
+    <key name="pill-style" type="s">
+      <default>'rounded'</default>
+      <choices>
+        <choice value='rounded'/>
+        <choice value='pill'/>
+        <choice value='sharp'/>
+      </choices>
+      <summary>Pill corner radius style</summary>
+      <description>Sets corner rounding across top bar pills.</description>
+    </key>
+    <key name="accent-color" type="s">
+      <default>'#88d1ec'</default>
+      <summary>Accent highlight color</summary>
+      <description>Hex color used for the active workspace pill, copy confirmation flash, and hover accents.</description>
+    </key>
+    <key name="show-app-launcher" type="b">
+      <default>true</default>
+      <summary>Show top-left app launcher pill</summary>
+      <description>Displays the top-left Applications Grid / Overview launcher icon pill.</description>
+    </key>
+    <key name="clock-format-style" type="s">
+      <default>'waybar'</default>
+      <choices>
+        <choice value='waybar'/>
+        <choice value='date-time'/>
+        <choice value='time-only'/>
+        <choice value='gnome'/>
+      </choices>
+      <summary>Clock label format preset</summary>
+      <description>Selects between Waybar pipe format, date-first format, time only, or stock GNOME clock formatting.</description>
+    </key>
+    <key name="show-clock-icon" type="b">
+      <default>true</default>
+      <summary>Show clock icon</summary>
+      <description>Displays a leading clock icon inside the clock pill.</description>
+    </key>
+    <key name="clock-middle-click-copy" type="b">
+      <default>true</default>
+      <summary>Middle-click clock copies latest notification</summary>
+      <description>Copies the most recent notification text to the clipboard when middle-clicking the clock pill.</description>
+    </key>
+    <key name="clock-right-click-dnd" type="b">
+      <default>true</default>
+      <summary>Right-click clock toggles Do Not Disturb</summary>
+      <description>Toggles GNOME Do Not Disturb (show-banners) when right-clicking the clock pill.</description>
     </key>
     <key name="hide-activities-button" type="b">
       <default>false</default>
@@ -26,10 +88,60 @@
       <summary>Active app pill display format</summary>
       <description>Choose whether the left pill displays the active application name, app name with title, or the raw window title.</description>
     </key>
+    <key name="show-window-icon" type="b">
+      <default>true</default>
+      <summary>Show icon in active app pill</summary>
+      <description>Displays the active application icon beside its name.</description>
+    </key>
+    <key name="window-empty-behavior" type="s">
+      <default>'desktop'</default>
+      <choices>
+        <choice value='desktop'/>
+        <choice value='hide'/>
+      </choices>
+      <summary>Behavior when no window is focused</summary>
+      <description>Shows Desktop or hides the active app pill when the current workspace has no focused window.</description>
+    </key>
+    <key name="window-max-chars" type="i">
+      <default>34</default>
+      <range min="12" max="60"/>
+      <summary>Maximum characters in active app pill</summary>
+      <description>Ellipsizes the active app or window label beyond this character length.</description>
+    </key>
     <key name="show-workspace-capsule" type="b">
       <default>true</default>
       <summary>Show centered workspace capsule</summary>
-      <description>Replaces the default Activities dots with a centered dark workspace pill highlighting the active workspace in cyan.</description>
+      <description>Replaces the default Activities dots with a centered dark workspace pill highlighting the active workspace.</description>
+    </key>
+    <key name="workspace-style" type="s">
+      <default>'pacman'</default>
+      <choices>
+        <choice value='pacman'/>
+        <choice value='numbers'/>
+        <choice value='dots'/>
+      </choices>
+      <summary>Workspace indicator style</summary>
+      <description>Renders Pac-Man and ghost icons, workspace numbers, or minimal dots inside the centered workspace capsule.</description>
+    </key>
+    <key name="workspace-show-app-icons" type="b">
+      <default>true</default>
+      <summary>Show active app icons in workspace pill</summary>
+      <description>Displays icons for running applications inside the active workspace pill.</description>
+    </key>
+    <key name="workspace-scroll-switch" type="b">
+      <default>true</default>
+      <summary>Switch workspaces on mouse scroll</summary>
+      <description>Allows scrolling the mouse wheel over the centered workspace capsule to switch workspaces.</description>
+    </key>
+    <key name="battery-display-mode" type="s">
+      <default>'number'</default>
+      <choices>
+        <choice value='number'/>
+        <choice value='icon-and-number'/>
+        <choice value='icon'/>
+      </choices>
+      <summary>Battery indicator display mode</summary>
+      <description>Shows numeric battery percentage, both icon and percentage, or only the icon in the Quick Settings pill.</description>
     </key>
     <key name="show-power-pill" type="b">
       <default>true</default>

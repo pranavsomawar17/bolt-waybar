@@ -1,32 +1,42 @@
-/* Waybar-inspired thick floating dark pill top bar matching Bolt theme */
+/* Waybar-inspired customizable floating dark pill top bar matching Bolt theme */
 
 #panel.bolt-gnome-panel,
 #panel.bolt-gnome-panel:overview {
     background-color: transparent;
     border: none;
     box-shadow: none;
-    height: 3.35em;
+    height: 52px;
     font-weight: 600;
     font-size: 11pt;
 }
 
+#panel.bolt-gnome-panel.bolt-bar-frosted {
+    background-color: rgba(15, 20, 22, 0.72);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#panel.bolt-gnome-panel.bolt-bar-solid {
+    background-color: #0a0c0e;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
 #panel.bolt-gnome-panel #panelLeft {
     margin-left: 10px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: 5px;
+    padding-bottom: 5px;
     spacing: 8px;
 }
 
 #panel.bolt-gnome-panel #panelCenter {
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: 5px;
+    padding-bottom: 5px;
     spacing: 8px;
 }
 
 #panel.bolt-gnome-panel #panelRight {
     margin-right: 10px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: 5px;
+    padding-bottom: 5px;
     spacing: 8px;
 }
 
@@ -41,6 +51,24 @@
     -natural-hpadding: 15px;
     -minimum-hpadding: 10px;
     transition-duration: 150ms;
+}
+
+#panel.bolt-gnome-panel.bolt-radius-pill .panel-button,
+#panel.bolt-gnome-panel.bolt-radius-pill:overview .panel-button,
+#panel.bolt-gnome-panel.bolt-radius-pill .panel-button.clock-display.bolt-clock-pill,
+#panel.bolt-gnome-panel.bolt-radius-pill .bolt-workspaces-capsule,
+#panel.bolt-gnome-panel.bolt-radius-pill .bolt-ws-item,
+#panel.bolt-gnome-panel.bolt-radius-pill .panel-button.bolt-qs-pill {
+    border-radius: 999px !important;
+}
+
+#panel.bolt-gnome-panel.bolt-radius-sharp .panel-button,
+#panel.bolt-gnome-panel.bolt-radius-sharp:overview .panel-button,
+#panel.bolt-gnome-panel.bolt-radius-sharp .panel-button.clock-display.bolt-clock-pill,
+#panel.bolt-gnome-panel.bolt-radius-sharp .bolt-workspaces-capsule,
+#panel.bolt-gnome-panel.bolt-radius-sharp .bolt-ws-item,
+#panel.bolt-gnome-panel.bolt-radius-sharp .panel-button.bolt-qs-pill {
+    border-radius: 8px !important;
 }
 
 #panel.bolt-gnome-panel .panel-button:hover,
@@ -154,7 +182,7 @@
     font-weight: 600;
     font-size: 10.5pt;
     color: #e4e4e7;
-    max-width: 260px;
+    max-width: 340px;
 }
 
 /* Center: Floating Pac-Man & Ghosts workspace capsule */
@@ -227,7 +255,14 @@
 #panel.bolt-gnome-panel .bolt-ws-number {
     font-weight: 700;
     font-size: 10pt;
-    color: #003544;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.occupied .bolt-ws-number {
+    color: #c3c3eb;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.empty .bolt-ws-number {
+    color: #6b7280;
 }
 
 #panel.bolt-gnome-panel .bolt-ws-app-icon {
