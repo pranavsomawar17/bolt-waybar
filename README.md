@@ -12,7 +12,7 @@ Designed for crisp readability and zero clutter: `#111113` charcoal pills, anima
 - **Pac-Man Workspaces & Active App Pill** — Highlights your active workspace with Pac-Man & live app icons, ghost indicators on occupied workspaces, and the focused app name beside the clock.
 - **Smart Actionable Notifications** — Extracts **4–8 digit OTPs/passwords** (`Copy <code>`), turns URLs, Markdown & HTML links into **↗ Open** buttons, and keeps long messages compact until clicked.
 - **Calendar, Clipboard & DND in One Spot** — Hover/click calendar & notifications on the clock pill, **middle-click** to copy the latest notification, or **right-click** to toggle Do Not Disturb.
-- **Built Native for Both Worlds** — Drop-in **ML4W Waybar + SwayNC** setup on Hyprland (auto-themed via Matugen) and a single-bar **GNOME Shell 51** extension that transforms your existing panel in place.
+- **Built Native for Both Worlds** — Drop-in **ML4W Waybar + SwayNC** setup on Hyprland (auto-themed via Matugen) and a single-bar **GNOME Shell 46–51** extension that transforms your existing panel in place.
 
 <details>
 <summary>Full Desktop Preview (Hyprland + Calendar + SwayNC)</summary>
@@ -37,7 +37,7 @@ cd ~/Projects/bolt-waybar
 Then press **`SUPER + CTRL + T`** to pick **Bolt** in the ML4W switcher (or reload with **`SUPER + SHIFT + B`**).
 *Requires: `waybar`, `swaync`, `wl-clipboard`, `python3`, `python3-gobject`, `xdg-utils`, and `JetBrainsMono Nerd Font` (`kdeconnect` optional for inline SMS replies).*
 
-### GNOME (GNOME Shell 51)
+### GNOME (GNOME Shell 46–51)
 ```bash
 ./bolt-gnome/install.sh
 ```
@@ -46,7 +46,7 @@ Log out and back in on Wayland (`Alt+F2` → `r` on X11), then enable & configur
 gnome-extensions enable bolt-gnome@pranavsomawar17.github.io
 gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
 ```
-*Requires GNOME Shell 51 and `glib-compile-schemas`. Replaces your existing top bar in place — see [GNOME Features](bolt-gnome/features.md).*
+*Requires GNOME Shell 46–51 and `glib-compile-schemas`. Replaces your existing top bar in place — see [GNOME Features](bolt-gnome/features.md).*
 
 ---
 
@@ -68,7 +68,7 @@ gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
 | --- | --- |
 | **Hyprland Bar & Popups** | Waybar, GTK3 CSS, GTK Layer Shell (`GtkLayerShell`), Hyprland IPC, Matugen |
 | **Notifications & Scripts** | SwayNC, Python 3 + PyGObject (`GLib`/`Gio` D-Bus), Bash, `wl-clipboard`, `xdg-utils` |
-| **GNOME Extension** | GJS (ES Modules), GNOME Shell 51 (`St`, `Clutter`, `Meta`, `Shell`), GTK4 + Libadwaita (`Adw`), GSettings, Symbolic SVGs |
+| **GNOME Extension** | GJS (ES Modules), GNOME Shell 46–51 (`St`, `Clutter`, `Meta`, `Shell`), GTK4 + Libadwaita (`Adw`), GSettings, Symbolic SVGs |
 
 ---
 

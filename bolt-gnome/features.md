@@ -1,6 +1,6 @@
 # Bolt GNOME Extension — Features & Status
 
-A GNOME-native extension (GNOME Shell 51) in `bolt-gnome/` that restyles and reorganizes GNOME Shell's existing `Main.panel` into Bolt's customizable Waybar-style floating pill top bar (without spawning a second bar) while adding smart notification actions and compact messages.
+A GNOME-native extension (**GNOME Shell 46–51**) in `bolt-gnome/` that restyles and reorganizes GNOME Shell's existing `Main.panel` into Bolt's customizable Waybar-style floating pill top bar (without spawning a second bar) while adding smart notification actions and compact messages.
 
 ## Top Bar Replacement (`Main.panel`)
 
@@ -28,4 +28,5 @@ A GNOME-native extension (GNOME Shell 51) in `bolt-gnome/` that restyles and reo
 
 ## Planned / Future Ideas
 
-- [ ] **GNOME 47–50 Multi-Version Testing:** Verify compatibility on older GNOME releases in addition to GNOME Shell 51.
+- [x] **Multi-Version Manifest (`shell-version` 46–51):** Supports GNOME Shell `46`, `47`, `48`, `49`, `50`, and `51` cleanly (uses `captured-event` + safe `is_skip_taskbar` / `NotificationMessage` guards across releases).
+- [ ] **Live VM Verification on GNOME 46–49:** Tested on GNOME 51 host; confirm visual layout across Fedora 41–43 (GNOME 47–49) VMs.

@@ -1,6 +1,6 @@
 # Bolt GNOME
 
-A GNOME Shell extension (target: **GNOME Shell 51**) that transforms GNOME's existing top bar in-place into Bolt's Waybar floating dark pill layout (`waybar.jpg`) and enhances GNOME notifications — without spawning a second bar.
+A GNOME Shell extension (**GNOME Shell 46–51**) that transforms GNOME's existing top bar in-place into Bolt's Waybar floating dark pill layout (`waybar.jpg`) and enhances GNOME notifications — without spawning a second bar.
 
 See [features.md](./features.md) for the complete feature checklist.
 

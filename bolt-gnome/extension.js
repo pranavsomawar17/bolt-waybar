@@ -27,6 +27,14 @@ const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 const TRANSPARENCY_CLASSES = ['bolt-bar-transparent', 'bolt-bar-frosted', 'bolt-bar-solid'];
 const RADIUS_CLASSES = ['bolt-radius-rounded', 'bolt-radius-pill', 'bolt-radius-sharp'];
 
+function isWindowSkipTaskbar(win) {
+    if (!win)
+        return false;
+    if (typeof win.is_skip_taskbar === 'function')
+        return Boolean(win.is_skip_taskbar());
+    return Boolean(win.skip_taskbar);
+}
+
 const BoltAppMenuButton = GObject.registerClass(
 class BoltAppMenuButton extends PanelMenu.Button {
     _init() {
@@ -42,12 +50,15 @@ class BoltAppMenuButton extends PanelMenu.Button {
         });
         this.add_child(this._icon);
 
-        // Disable PanelMenu.Button's primary-only click gesture so primary and secondary clicks work uniformly.
+        // Handle clicks via captured-event so GNOME 46-49 (vfunc_event) and 50-51 (ClickGesture) behave identically.
         this._clickGesture?.set_enabled(false);
-        this.connect('button-press-event', this._onButtonPress.bind(this));
+        this.connect('captured-event', this._onCapturedEvent.bind(this));
     }
 
-    _onButtonPress(_actor, event) {
+    _onCapturedEvent(_actor, event) {
+        if (event.type() !== Clutter.EventType.BUTTON_PRESS)
+            return Clutter.EVENT_PROPAGATE;
+
         const button = event.get_button();
         if (button === Clutter.BUTTON_PRIMARY) {
             if (Main.overview.visible && Main.overview.dash?.showAppsButton?.checked)
@@ -103,8 +114,8 @@ class BoltWindowPill extends PanelMenu.Button {
         this._focusSignalId = global.display.connect('notify::focus-window', () => this._sync());
         this._focusAppSignalId = this._windowTracker.connect('notify::focus-app', () => this._updateLabel());
         this._clickGesture?.set_enabled(false);
-        this.connect('button-press-event', (_actor, event) => {
-            if (event.get_button() === Clutter.BUTTON_PRIMARY) {
+        this.connect('captured-event', (_actor, event) => {
+            if (event.type() === Clutter.EventType.BUTTON_PRESS && event.get_button() === Clutter.BUTTON_PRIMARY) {
                 Main.overview.toggle();
                 return Clutter.EVENT_STOP;
             }
@@ -161,7 +172,7 @@ class BoltWindowPill extends PanelMenu.Button {
     _updateLabel() {
         const cfg = this._getConfig();
         const win = this._focusedWindow ?? global.display.focus_window;
-        if (win?.is_skip_taskbar()) {
+        if (isWindowSkipTaskbar(win)) {
             this._clearIcon();
             this.container.hide();
             return;
@@ -243,8 +254,8 @@ class BoltWorkspacesButton extends PanelMenu.Button {
                 return Clutter.EVENT_PROPAGATE;
             return Main.wm.handleWorkspaceScroll(event);
         });
-        this.connect('button-press-event', (_actor, event) => {
-            if (event.get_button() === Clutter.BUTTON_SECONDARY) {
+        this.connect('captured-event', (_actor, event) => {
+            if (event.type() === Clutter.EventType.BUTTON_PRESS && event.get_button() === Clutter.BUTTON_SECONDARY) {
                 Main.overview.toggle();
                 return Clutter.EVENT_STOP;
             }
@@ -308,7 +319,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
             const ws = this._workspaceManager.get_workspace_by_index(i);
             this._connectWorkspaceSignals(ws);
 
-            const windows = ws.list_windows().filter(w => !w.is_skip_taskbar());
+            const windows = ws.list_windows().filter(w => !isWindowSkipTaskbar(w));
             const isActive = i === activeIndex;
             const isOccupied = windows.length > 0;
 
@@ -450,7 +461,10 @@ class BoltPowerButton extends PanelMenu.Button {
         this._populateMenu();
 
         this._clickGesture?.set_enabled(false);
-        this.connect('button-press-event', (_actor, event) => {
+        this.connect('captured-event', (_actor, event) => {
+            if (event.type() !== Clutter.EventType.BUTTON_PRESS)
+                return Clutter.EVENT_PROPAGATE;
+
             const button = event.get_button();
             if (button === Clutter.BUTTON_PRIMARY) {
                 this._systemActions.forceUpdate();
@@ -792,8 +806,8 @@ export default class BoltGnomeExtension extends Extension {
                 dateMenu._clickGesture.set_enabled(false);
             }
             this._dateMenuSignalId = dateMenu.connect(
-                'button-press-event',
-                this._onDateMenuButtonPress.bind(this)
+                'captured-event',
+                this._onDateMenuCapturedEvent.bind(this)
             );
         }
 
@@ -1021,7 +1035,10 @@ export default class BoltGnomeExtension extends Extension {
         }
     }
 
-    _onDateMenuButtonPress(_actor, event) {
+    _onDateMenuCapturedEvent(_actor, event) {
+        if (event.type() !== Clutter.EventType.BUTTON_PRESS)
+            return Clutter.EVENT_PROPAGATE;
+
         const dateMenu = Main.panel.statusArea.dateMenu;
         const button = event.get_button();
 
@@ -1109,46 +1126,51 @@ export default class BoltGnomeExtension extends Extension {
 
     _setupNotifications() {
         const ext = this;
+        const msgProto = MessageList.NotificationMessage?.prototype;
 
-        this._injectionManager.overrideMethod(
-            MessageList.NotificationMessage.prototype,
-            'vfunc_clicked',
-            originalMethod => {
-                return function (...args) {
-                    const meta = ext._notificationMeta.get(this.notification);
-                    if (meta?.isCompact && ext._settings?.get_boolean('compact-long-notifications')) {
-                        meta.isExpandedByUser = !meta.isExpandedByUser;
-                        const nextBody = meta.isExpandedByUser ? meta.fullBody : meta.compactBody;
-                        ext._setNotificationText(this.notification, this, nextBody);
+        if (msgProto && typeof msgProto.vfunc_clicked === 'function') {
+            this._injectionManager.overrideMethod(
+                msgProto,
+                'vfunc_clicked',
+                originalMethod => {
+                    return function (...args) {
+                        const meta = ext._notificationMeta.get(this.notification);
+                        if (meta?.isCompact && ext._settings?.get_boolean('compact-long-notifications')) {
+                            meta.isExpandedByUser = !meta.isExpandedByUser;
+                            const nextBody = meta.isExpandedByUser ? meta.fullBody : meta.compactBody;
+                            ext._setNotificationText(this.notification, this, nextBody);
 
-                        if (meta.isExpandedByUser && !this.expanded)
-                            this.expand(true);
-                        else if (!meta.isExpandedByUser && this.expanded)
-                            this.unexpand(true);
-                        return;
-                    }
-                    return originalMethod.apply(this, args);
-                };
-            }
-        );
+                            if (meta.isExpandedByUser && !this.expanded)
+                                this.expand(true);
+                            else if (!meta.isExpandedByUser && this.expanded)
+                                this.unexpand(true);
+                            return;
+                        }
+                        return originalMethod.apply(this, args);
+                    };
+                }
+            );
+        }
 
-        this._injectionManager.overrideMethod(
-            MessageList.NotificationMessage.prototype,
-            'setActionArea',
-            originalMethod => {
-                return function (actor) {
-                    originalMethod.call(this, actor);
-                    const meta = ext._notificationMeta.get(this.notification);
-                    if (
-                        actor &&
-                        meta?.hasQuickActions &&
-                        ext._settings?.get_boolean('show-actions-on-compact')
-                    ) {
-                        this._actionBin?.show();
-                    }
-                };
-            }
-        );
+        if (msgProto && typeof msgProto.setActionArea === 'function') {
+            this._injectionManager.overrideMethod(
+                msgProto,
+                'setActionArea',
+                originalMethod => {
+                    return function (actor) {
+                        originalMethod.call(this, actor);
+                        const meta = ext._notificationMeta.get(this.notification);
+                        if (
+                            actor &&
+                            meta?.hasQuickActions &&
+                            ext._settings?.get_boolean('show-actions-on-compact')
+                        ) {
+                            this._actionBin?.show();
+                        }
+                    };
+                }
+            );
+        }
 
         for (const source of Main.messageTray.getSources())
             this._connectSource(source);

@@ -1,9 +1,14 @@
 {
   "name": "Bolt GNOME",
-  "description": "Transforms GNOME's single top bar into Bolt's Waybar-style floating pill layout (left launcher/clock/window pills, center cyan workspace capsule, right split status/bell/power pills) plus notification OTP copy, Open Link, and click-to-expand compact messages.",
+  "description": "Transforms GNOME's single top bar into Bolt's Waybar-style floating pill layout (left launcher/clock/active-app pills, center Pac-Man workspace capsule, combined right status & battery percentage pill, power menu) plus notification OTP copy, Open Link, and click-to-expand compact messages.",
   "uuid": "bolt-gnome@pranavsomawar17.github.io",
   "settings-schema": "org.gnome.shell.extensions.bolt-gnome",
   "shell-version": [
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
     "51"
   ],
   "version": 1,
