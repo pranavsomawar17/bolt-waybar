@@ -15,17 +15,16 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {
     planNotificationActions,
+    makeCompactBody,
     formatActiveWindowLabel,
     formatClockPattern,
     parseHexColor,
     pickContrastForeground,
+    buildDynamicPanelCss,
 } from './lib/parsers.js';
 
 const NOTIFICATIONS_SCHEMA = 'org.gnome.desktop.notifications';
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
-
-const TRANSPARENCY_CLASSES = ['bolt-bar-transparent', 'bolt-bar-frosted', 'bolt-bar-solid'];
-const RADIUS_CLASSES = ['bolt-radius-rounded', 'bolt-radius-pill', 'bolt-radius-sharp'];
 
 function isWindowSkipTaskbar(win) {
     if (!win)
@@ -110,6 +109,7 @@ class BoltWindowPill extends PanelMenu.Button {
         this._focusedWindow = null;
         this._windowTitleSignalId = 0;
         this._lastAppId = null;
+        this._lastIconSize = 0;
 
         this._focusSignalId = global.display.connect('notify::focus-window', () => this._sync());
         this._focusAppSignalId = this._windowTracker.connect('notify::focus-app', () => this._updateLabel());
@@ -146,6 +146,7 @@ class BoltWindowPill extends PanelMenu.Button {
         }
         this._iconBin.hide();
         this._lastAppId = null;
+        this._lastIconSize = 0;
     }
 
     _disconnectFocusedWindow() {
@@ -195,26 +196,29 @@ class BoltWindowPill extends PanelMenu.Button {
             this._clearIcon();
         } else if (app) {
             const appId = app.get_id() ?? appName;
-            if (this._lastAppId !== appId || !this._iconBin.get_child()) {
+            if (this._lastAppId !== appId || this._lastIconSize !== cfg.iconSize || !this._iconBin.get_child()) {
                 this._clearIcon();
-                const tex = app.create_icon_texture(16);
+                const tex = app.create_icon_texture(cfg.iconSize);
                 tex.y_align = Clutter.ActorAlign.CENTER;
                 this._iconBin.set_child(tex);
                 this._iconBin.show();
                 this._lastAppId = appId;
+                this._lastIconSize = cfg.iconSize;
             }
         } else {
             const desktopIconId = '__bolt_desktop__';
-            if (this._lastAppId !== desktopIconId || !this._iconBin.get_child()) {
+            if (this._lastAppId !== desktopIconId || this._lastIconSize !== cfg.iconSize || !this._iconBin.get_child()) {
                 this._clearIcon();
                 const fallbackIcon = new St.Icon({
                     icon_name: 'user-desktop-symbolic',
+                    icon_size: cfg.iconSize,
                     style_class: 'system-status-icon',
                 });
                 fallbackIcon.y_align = Clutter.ActorAlign.CENTER;
                 this._iconBin.set_child(fallbackIcon);
                 this._iconBin.show();
                 this._lastAppId = desktopIconId;
+                this._lastIconSize = cfg.iconSize;
             }
         }
 
@@ -353,7 +357,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
                     label.set_style(`color: ${contrastFg};`);
                 content.add_child(label);
                 if (isActive && cfg.showAppIcons)
-                    this._appendAppIcons(content, windows, 2);
+                    this._appendAppIcons(content, windows, 2, cfg.iconSize);
             } else if (cfg.style === 'dots') {
                 const dot = new St.Widget({
                     style_class: isActive
@@ -385,7 +389,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
                         content.add_child(badge);
                     }
                     if (cfg.showAppIcons)
-                        this._appendAppIcons(content, windows, 2);
+                        this._appendAppIcons(content, windows, 2, cfg.iconSize);
                 } else if (isOccupied) {
                     const ghostCount = Math.min(windows.length, 3);
                     for (let g = 0; g < ghostCount; g++) {
@@ -414,7 +418,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         }
     }
 
-    _appendAppIcons(container, windows, limit) {
+    _appendAppIcons(container, windows, limit, iconSize = 16) {
         let added = 0;
         const seenIds = new Set();
 
@@ -431,7 +435,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
                 continue;
             seenIds.add(id);
 
-            const icon = app.create_icon_texture(16);
+            const icon = app.create_icon_texture(iconSize);
             icon.add_style_class_name('bolt-ws-app-icon');
             icon.y_align = Clutter.ActorAlign.CENTER;
             container.add_child(icon);
@@ -525,6 +529,13 @@ export default class BoltGnomeExtension extends Extension {
         this._qsChildAddedSignalId = 0;
         this._systemSyncProto = null;
 
+        this._dynamicCssDir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'bolt-gnome']);
+        this._dynamicCssSlot = 0;
+        this._dynamicCssFile = null;
+        this._activeTheme = null;
+        this._dynamicCssTimeoutId = 0;
+        this._themeContextSignalId = 0;
+
         this._hidActivities = false;
         this._dateMenuMoved = false;
         this._dateMenuOrigParent = null;
@@ -549,11 +560,19 @@ export default class BoltGnomeExtension extends Extension {
         this._notificationMeta = new WeakMap();
 
         this._setupSettingsWatchers();
-        this._syncTopBar();
+        this._syncTopBar(true);
         this._setupNotifications();
 
+        const themeContext = St.ThemeContext.get_for_stage(global.stage);
+        this._themeContextSignalId = themeContext.connect('changed', () => {
+            if (!this._settings?.get_boolean('enhance-top-bar'))
+                return;
+            if (themeContext.get_theme() !== this._activeTheme)
+                this._applyDynamicStylesheet();
+        });
+
         this._sessionModeSignalId = Main.sessionMode.connect('updated', () => {
-            this._syncTopBar();
+            this._syncTopBar(true);
         });
     }
 
@@ -561,6 +580,16 @@ export default class BoltGnomeExtension extends Extension {
         if (this._flashTimeoutId) {
             GLib.Source.remove(this._flashTimeoutId);
             this._flashTimeoutId = 0;
+        }
+
+        if (this._dynamicCssTimeoutId) {
+            GLib.Source.remove(this._dynamicCssTimeoutId);
+            this._dynamicCssTimeoutId = 0;
+        }
+
+        if (this._themeContextSignalId) {
+            St.ThemeContext.get_for_stage(global.stage).disconnect(this._themeContextSignalId);
+            this._themeContextSignalId = 0;
         }
 
         if (this._sessionModeSignalId) {
@@ -574,6 +603,7 @@ export default class BoltGnomeExtension extends Extension {
 
         this._teardownNotifications();
         this._teardownTopBar();
+        this._unloadDynamicStylesheet(true);
 
         this._injectionManager?.clear();
         this._injectionManager = null;
@@ -584,12 +614,35 @@ export default class BoltGnomeExtension extends Extension {
     }
 
     _setupSettingsWatchers() {
+        const styleKeys = [
+            'changed::bar-height',
+            'changed::bar-padding-v',
+            'changed::bar-padding-h',
+            'changed::pill-padding-h',
+            'changed::pill-spacing',
+            'changed::qs-item-spacing',
+            'changed::pill-radius',
+            'changed::bar-bg-opacity',
+            'changed::pill-opacity',
+            'changed::pill-border-opacity',
+            'changed::font-size',
+            'changed::icon-size',
+            'changed::accent-color',
+        ];
+        for (const signal of styleKeys) {
+            this._settingsSignalIds.push(
+                this._settings.connect(signal, () => {
+                    if (this._settings?.get_boolean('enhance-top-bar')) {
+                        this._scheduleDynamicCss();
+                        this._windowButton?._updateLabel();
+                        this._workspacesButton?._rebuild();
+                    }
+                })
+            );
+        }
+
         const topBarKeys = [
             'changed::enhance-top-bar',
-            'changed::bar-height',
-            'changed::bar-transparency',
-            'changed::pill-style',
-            'changed::accent-color',
             'changed::show-app-launcher',
             'changed::clock-format-style',
             'changed::show-clock-icon',
@@ -608,15 +661,17 @@ export default class BoltGnomeExtension extends Extension {
         ];
         for (const signal of topBarKeys) {
             this._settingsSignalIds.push(
-                this._settings.connect(signal, () => this._syncTopBar())
+                this._settings.connect(signal, () => this._syncTopBar(signal === 'changed::enhance-top-bar'))
             );
         }
 
         const notifKeys = [
             'changed::enable-link-action',
+            'changed::max-link-buttons',
             'changed::enable-otp-action',
             'changed::compact-long-notifications',
             'changed::compact-max-chars',
+            'changed::compact-max-lines',
             'changed::show-actions-on-compact',
         ];
         for (const signal of notifKeys) {
@@ -632,6 +687,7 @@ export default class BoltGnomeExtension extends Extension {
             showIcon: this._settings?.get_boolean('show-window-icon') ?? true,
             emptyBehavior: this._settings?.get_string('window-empty-behavior') ?? 'desktop',
             maxChars: this._settings?.get_int('window-max-chars') ?? 34,
+            iconSize: this._settings?.get_int('icon-size') ?? 16,
         };
     }
 
@@ -641,40 +697,122 @@ export default class BoltGnomeExtension extends Extension {
             showAppIcons: this._settings?.get_boolean('workspace-show-app-icons') ?? true,
             scrollSwitch: this._settings?.get_boolean('workspace-scroll-switch') ?? true,
             accentColor: this._settings?.get_string('accent-color') ?? '#88d1ec',
+            iconSize: this._settings?.get_int('icon-size') ?? 16,
         };
     }
 
-    _applyPanelAppearance() {
-        Main.panel.add_style_class_name('bolt-gnome-panel');
-
-        const transparency = this._settings.get_string('bar-transparency');
-        for (const cls of TRANSPARENCY_CLASSES)
-            Main.panel.remove_style_class_name(cls);
-        Main.panel.add_style_class_name(`bolt-bar-${transparency}`);
-
-        const pillStyle = this._settings.get_string('pill-style');
-        for (const cls of RADIUS_CLASSES)
-            Main.panel.remove_style_class_name(cls);
-        Main.panel.add_style_class_name(`bolt-radius-${pillStyle}`);
-
-        const barHeight = this._settings.get_int('bar-height');
-        const padV = barHeight <= 42 ? 3 : barHeight >= 58 ? 7 : 5;
-        Main.panel.set_style(`height: ${barHeight}px;`);
-
-        const padStyle = `padding-top: ${padV}px; padding-bottom: ${padV}px;`;
-        Main.panel._leftBox?.set_style(padStyle);
-        Main.panel._centerBox?.set_style(padStyle);
-        Main.panel._rightBox?.set_style(padStyle);
+    _getStyleOptions() {
+        return {
+            barHeight: this._settings.get_int('bar-height'),
+            barPaddingV: this._settings.get_int('bar-padding-v'),
+            barPaddingH: this._settings.get_int('bar-padding-h'),
+            pillPaddingH: this._settings.get_int('pill-padding-h'),
+            pillSpacing: this._settings.get_int('pill-spacing'),
+            qsItemSpacing: this._settings.get_int('qs-item-spacing'),
+            pillRadius: this._settings.get_int('pill-radius'),
+            barBgOpacity: this._settings.get_int('bar-bg-opacity'),
+            pillOpacity: this._settings.get_int('pill-opacity'),
+            pillBorderOpacity: this._settings.get_int('pill-border-opacity'),
+            fontSize: this._settings.get_int('font-size'),
+            iconSize: this._settings.get_int('icon-size'),
+            accentColor: this._settings.get_string('accent-color'),
+        };
     }
 
-    _syncTopBar() {
+    _scheduleDynamicCss() {
+        if (this._dynamicCssTimeoutId)
+            GLib.Source.remove(this._dynamicCssTimeoutId);
+
+        this._dynamicCssTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 40, () => {
+            this._dynamicCssTimeoutId = 0;
+            if (this._settings?.get_boolean('enhance-top-bar'))
+                this._applyDynamicStylesheet();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _applyDynamicStylesheet() {
+        if (!this._settings)
+            return;
+
+        const css = buildDynamicPanelCss(this._getStyleOptions());
+        GLib.mkdir_with_parents(this._dynamicCssDir, 0o755);
+
+        const nextSlot = 1 - this._dynamicCssSlot;
+        const nextPath = GLib.build_filenamev([this._dynamicCssDir, `dynamic-${nextSlot}.css`]);
+        GLib.file_set_contents(nextPath, css);
+
+        const nextFile = Gio.File.new_for_path(nextPath);
+        const themeContext = St.ThemeContext.get_for_stage(global.stage);
+        const theme = themeContext.get_theme();
+        const prevFile = this._dynamicCssFile;
+
+        this._activeTheme = theme;
+        try {
+            theme?.load_stylesheet(nextFile);
+            this._dynamicCssFile = nextFile;
+            this._dynamicCssSlot = nextSlot;
+        } catch (e) {
+            console.error(`[bolt-gnome] Failed to load dynamic CSS: ${e.message}`);
+            return;
+        }
+
+        if (prevFile && !prevFile.equal(nextFile)) {
+            try {
+                theme?.unload_stylesheet(prevFile);
+            } catch {
+                // Ignore if previous St.Theme instance was already replaced.
+            }
+            try {
+                prevFile.delete(null);
+            } catch {
+                // Ignore cleanup error for stale temp file.
+            }
+        }
+    }
+
+    _unloadDynamicStylesheet(cleanupDisk = false) {
+        if (this._dynamicCssTimeoutId) {
+            GLib.Source.remove(this._dynamicCssTimeoutId);
+            this._dynamicCssTimeoutId = 0;
+        }
+
+        const theme = this._activeTheme ?? St.ThemeContext.get_for_stage(global.stage).get_theme();
+        if (this._dynamicCssFile) {
+            try {
+                theme?.unload_stylesheet(this._dynamicCssFile);
+            } catch {
+                // Ignore if theme already cleared.
+            }
+            this._dynamicCssFile = null;
+        }
+        this._activeTheme = null;
+
+        if (cleanupDisk) {
+            for (const slot of [0, 1]) {
+                const file = Gio.File.new_for_path(
+                    GLib.build_filenamev([this._dynamicCssDir, `dynamic-${slot}.css`])
+                );
+                try {
+                    if (file.query_exists(null))
+                        file.delete(null);
+                } catch {
+                    // Ignore cleanup errors.
+                }
+            }
+        }
+    }
+
+    _syncTopBar(applyCss = false) {
         const enabled = this._settings.get_boolean('enhance-top-bar');
         if (!enabled) {
             this._teardownTopBar();
             return;
         }
 
-        this._applyPanelAppearance();
+        Main.panel.add_style_class_name('bolt-gnome-panel');
+        if (applyCss || !this._dynamicCssFile)
+            this._applyDynamicStylesheet();
 
         // 1. Left: App Launcher pill at index 0
         const showLauncher = this._settings.get_boolean('show-app-launcher');
@@ -930,15 +1068,7 @@ export default class BoltGnomeExtension extends Extension {
 
     _teardownTopBar() {
         Main.panel?.remove_style_class_name('bolt-gnome-panel');
-        for (const cls of TRANSPARENCY_CLASSES)
-            Main.panel?.remove_style_class_name(cls);
-        for (const cls of RADIUS_CLASSES)
-            Main.panel?.remove_style_class_name(cls);
-
-        Main.panel?.set_style(null);
-        Main.panel?._leftBox?.set_style(null);
-        Main.panel?._centerBox?.set_style(null);
-        Main.panel?._rightBox?.set_style(null);
+        this._unloadDynamicStylesheet(false);
 
         if (this._hidActivities) {
             Main.panel.statusArea.activities?.container?.show();
@@ -1239,6 +1369,8 @@ export default class BoltGnomeExtension extends Extension {
             enableOtp: this._settings.get_boolean('enable-otp-action'),
             compactLong: this._settings.get_boolean('compact-long-notifications'),
             maxChars: this._settings.get_int('compact-max-chars'),
+            maxLines: this._settings.get_int('compact-max-lines'),
+            maxLinkButtons: this._settings.get_int('max-link-buttons'),
             existingActionCount: existingActions.length,
             existingLabels,
         });
@@ -1276,12 +1408,19 @@ export default class BoltGnomeExtension extends Extension {
 
     _refreshActiveNotificationStates() {
         const compactEnabled = this._settings.get_boolean('compact-long-notifications');
+        const maxChars = this._settings.get_int('compact-max-chars');
+        const maxLines = this._settings.get_int('compact-max-lines');
+
         for (const notification of this._notificationSignals.keys()) {
             const meta = this._notificationMeta.get(notification);
             if (!meta)
                 continue;
 
-            if (!compactEnabled) {
+            const updated = makeCompactBody(meta.fullBody, maxChars, maxLines);
+            meta.compactBody = updated.compactBody;
+            meta.isCompact = updated.isCompact;
+
+            if (!compactEnabled || !meta.isCompact) {
                 notification.body = meta.fullBody;
             } else if (!meta.isExpandedByUser) {
                 notification.body = meta.compactBody;
