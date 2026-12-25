@@ -1,4 +1,4 @@
-/* Waybar-inspired customizable floating dark pill top bar matching Bolt theme */
+/* Base Waybar-inspired floating dark pill top bar (live overrides loaded dynamically by extension.js) */
 
 #panel.bolt-gnome-panel,
 #panel.bolt-gnome-panel:overview {
@@ -8,16 +8,6 @@
     height: 52px;
     font-weight: 600;
     font-size: 11pt;
-}
-
-#panel.bolt-gnome-panel.bolt-bar-frosted {
-    background-color: rgba(15, 20, 22, 0.72);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-#panel.bolt-gnome-panel.bolt-bar-solid {
-    background-color: #0a0c0e;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 #panel.bolt-gnome-panel #panelLeft {
@@ -53,24 +43,6 @@
     transition-duration: 150ms;
 }
 
-#panel.bolt-gnome-panel.bolt-radius-pill .panel-button,
-#panel.bolt-gnome-panel.bolt-radius-pill:overview .panel-button,
-#panel.bolt-gnome-panel.bolt-radius-pill .panel-button.clock-display.bolt-clock-pill,
-#panel.bolt-gnome-panel.bolt-radius-pill .bolt-workspaces-capsule,
-#panel.bolt-gnome-panel.bolt-radius-pill .bolt-ws-item,
-#panel.bolt-gnome-panel.bolt-radius-pill .panel-button.bolt-qs-pill {
-    border-radius: 999px !important;
-}
-
-#panel.bolt-gnome-panel.bolt-radius-sharp .panel-button,
-#panel.bolt-gnome-panel.bolt-radius-sharp:overview .panel-button,
-#panel.bolt-gnome-panel.bolt-radius-sharp .panel-button.clock-display.bolt-clock-pill,
-#panel.bolt-gnome-panel.bolt-radius-sharp .bolt-workspaces-capsule,
-#panel.bolt-gnome-panel.bolt-radius-sharp .bolt-ws-item,
-#panel.bolt-gnome-panel.bolt-radius-sharp .panel-button.bolt-qs-pill {
-    border-radius: 8px !important;
-}
-
 #panel.bolt-gnome-panel .panel-button:hover,
 #panel.bolt-gnome-panel .panel-button:focus,
 #panel.bolt-gnome-panel:overview .panel-button:hover,
@@ -93,7 +65,7 @@
 
 /* Left: App launcher icon pill */
 #panel.bolt-gnome-panel .bolt-appmenu-button {
-    -natural-hpadding: 14px;
+    -natural-hpadding: 13px;
     -minimum-hpadding: 10px;
 }
 
@@ -135,7 +107,7 @@
 }
 
 #panel.bolt-gnome-panel .bolt-clock-box {
-    spacing: 9px;
+    spacing: 8px;
 }
 
 #panel.bolt-gnome-panel .bolt-clock-icon {
