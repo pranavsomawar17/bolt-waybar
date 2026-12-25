@@ -20,7 +20,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         const signalIds = [];
-        window.set_default_size(640, 720);
+        window.set_default_size(680, 760);
 
         const display = Gdk.Display.get_default();
         const cssProvider = new Gtk.CssProvider();
@@ -67,6 +67,75 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             return row;
         };
 
+        const addSliderRow = (group, key, title, subtitle, lower, upper, step, unit = '', ...depKeys) => {
+            const row = new Adw.ActionRow({
+                title,
+                subtitle,
+                activatable: false,
+            });
+
+            const box = new Gtk.Box({
+                orientation: Gtk.Orientation.HORIZONTAL,
+                spacing: 10,
+                valign: Gtk.Align.CENTER,
+            });
+
+            const adjustment = new Gtk.Adjustment({
+                value: settings.get_int(key),
+                lower,
+                upper,
+                step_increment: step,
+                page_increment: step * 2,
+            });
+
+            const scale = new Gtk.Scale({
+                orientation: Gtk.Orientation.HORIZONTAL,
+                adjustment,
+                draw_value: false,
+                digits: 0,
+                round_digits: 0,
+                width_request: 170,
+                valign: Gtk.Align.CENTER,
+            });
+
+            const formatValue = val => unit ? `${Math.round(val)} ${unit}` : `${Math.round(val)}`;
+            const valueLabel = new Gtk.Label({
+                label: formatValue(settings.get_int(key)),
+                width_chars: 7,
+                xalign: 1.0,
+                valign: Gtk.Align.CENTER,
+                css_classes: ['numeric', 'dim-label'],
+            });
+
+            let syncing = false;
+            const syncFromSettings = () => {
+                syncing = true;
+                try {
+                    const val = settings.get_int(key);
+                    if (Math.round(adjustment.get_value()) !== val)
+                        adjustment.set_value(val);
+                    valueLabel.set_label(formatValue(val));
+                } finally {
+                    syncing = false;
+                }
+            };
+
+            adjustment.connect('value-changed', () => {
+                const snapped = Math.round(adjustment.get_value() / step) * step;
+                valueLabel.set_label(formatValue(snapped));
+                if (!syncing && settings.get_int(key) !== snapped)
+                    settings.set_int(key, snapped);
+            });
+            signalIds.push(settings.connect(`changed::${key}`, syncFromSettings));
+
+            box.append(scale);
+            box.append(valueLabel);
+            row.add_suffix(box);
+            group.add(row);
+            watchSensitivity(row, depKeys);
+            return row;
+        };
+
         const addComboRow = (group, key, title, subtitle, entries, ...depKeys) => {
             const values = entries.map(e => e.value);
             const labels = entries.map(e => e.label);
@@ -103,61 +172,115 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             return row;
         };
 
-        // === Page 1: Top Bar & Appearance ===
-        const topBarPage = new Adw.PreferencesPage({
-            title: 'Top Bar',
+        // === Page 1: Appearance ===
+        const appearancePage = new Adw.PreferencesPage({
+            title: 'Appearance',
             icon_name: 'preferences-desktop-appearance-symbolic',
         });
-        window.add(topBarPage);
+        window.add(appearancePage);
 
-        const appearanceGroup = new Adw.PreferencesGroup({
-            title: 'Appearance & Sizing',
-            description: 'Changes apply live to GNOME Shell’s existing top panel without creating a second bar.',
+        const geometryGroup = new Adw.PreferencesGroup({
+            title: 'Bar Size, Padding & Spacing',
+            description: 'Every slider updates GNOME Shell’s existing top bar live without restarting.',
         });
-        topBarPage.add(appearanceGroup);
+        appearancePage.add(geometryGroup);
 
         addSwitchRow(
-            appearanceGroup,
+            geometryGroup,
             'enhance-top-bar',
             'Use Bolt floating pill top bar',
-            'Transform the panel into Bolt’s Waybar-style layout and pill styling'
+            'Restyle GNOME Shell’s single top panel with floating pills and live customizations'
         );
-        addSpinRow(
-            appearanceGroup,
+        addSliderRow(
+            geometryGroup,
             'bar-height',
-            'Bar thickness (px)',
-            'Overall top panel height and proportional pill padding (default 52 px)',
-            36, 68, 2,
+            'Bar height',
+            'Overall top panel thickness in pixels',
+            34, 72, 1, 'px',
             'enhance-top-bar'
         );
-        addComboRow(
-            appearanceGroup,
-            'bar-transparency',
-            'Bar background',
-            'Choose how pills sit over your wallpaper',
-            [
-                {value: 'transparent', label: 'Transparent (Floating pills)'},
-                {value: 'frosted', label: 'Frosted dark translucent'},
-                {value: 'solid', label: 'Solid dark bar'},
-            ],
+        addSliderRow(
+            geometryGroup,
+            'bar-padding-v',
+            'Top & bottom bar padding',
+            'Space between pills and the top/bottom panel edges',
+            0, 14, 1, 'px',
             'enhance-top-bar'
         );
-        addComboRow(
-            appearanceGroup,
-            'pill-style',
-            'Pill corner shape',
-            'Corner roundness for top bar pills and workspace capsule',
-            [
-                {value: 'rounded', label: 'Rounded (16px)'},
-                {value: 'pill', label: 'Full capsule (999px)'},
-                {value: 'sharp', label: 'Compact (8px)'},
-            ],
+        addSliderRow(
+            geometryGroup,
+            'bar-padding-h',
+            'Left & right edge padding',
+            'Margin between outer pills and the screen edges',
+            0, 32, 1, 'px',
+            'enhance-top-bar'
+        );
+        addSliderRow(
+            geometryGroup,
+            'pill-padding-h',
+            'Inner pill horizontal padding',
+            'Horizontal breathing room inside every pill',
+            4, 28, 1, 'px',
+            'enhance-top-bar'
+        );
+        addSliderRow(
+            geometryGroup,
+            'pill-spacing',
+            'Gap between pills',
+            'Horizontal separation between panel pills',
+            0, 20, 1, 'px',
+            'enhance-top-bar'
+        );
+        addSliderRow(
+            geometryGroup,
+            'qs-item-spacing',
+            'System pill icon spacing',
+            'Spacing between icons inside the right Quick Settings pill',
+            4, 22, 1, 'px',
+            'enhance-top-bar'
+        );
+
+        const surfaceGroup = new Adw.PreferencesGroup({
+            title: 'Corner Roundness, Opacity & Color',
+        });
+        appearancePage.add(surfaceGroup);
+
+        addSliderRow(
+            surfaceGroup,
+            'pill-radius',
+            'Corner roundness',
+            '0 px = square corners · 16 px = Bolt default · 28 px = full capsule',
+            0, 28, 1, 'px',
+            'enhance-top-bar'
+        );
+        addSliderRow(
+            surfaceGroup,
+            'bar-bg-opacity',
+            'Bar backdrop opacity',
+            '0% = transparent floating pills · 100% = solid dark panel',
+            0, 100, 5, '%',
+            'enhance-top-bar'
+        );
+        addSliderRow(
+            surfaceGroup,
+            'pill-opacity',
+            'Pill background opacity',
+            'Transparency of the charcoal #111113 pill surfaces',
+            25, 100, 5, '%',
+            'enhance-top-bar'
+        );
+        addSliderRow(
+            surfaceGroup,
+            'pill-border-opacity',
+            'Pill border opacity',
+            'Hairline outline intensity around pills (0% hides borders)',
+            0, 40, 2, '%',
             'enhance-top-bar'
         );
 
         const accentRow = new Adw.ActionRow({
             title: 'Accent highlight color',
-            subtitle: 'Used for the active workspace pill, copy confirmation, and highlights',
+            subtitle: 'Active workspace pill, hover tint, and copy confirmation highlight',
             activatable: false,
         });
         const accentBox = new Gtk.Box({
@@ -187,7 +310,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
         });
         accentBox.append(colorButton);
         accentRow.add_suffix(accentBox);
-        appearanceGroup.add(accentRow);
+        surfaceGroup.add(accentRow);
         watchSensitivity(accentRow, ['enhance-top-bar']);
 
         let syncingAccent = false;
@@ -220,16 +343,45 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
         signalIds.push(settings.connect('changed::accent-color', syncAccentUi));
         syncAccentUi();
 
-        const leftGroup = new Adw.PreferencesGroup({
-            title: 'Launcher & Clock',
+        const typoGroup = new Adw.PreferencesGroup({
+            title: 'Typography & Icons',
         });
-        topBarPage.add(leftGroup);
+        appearancePage.add(typoGroup);
+
+        addSliderRow(
+            typoGroup,
+            'font-size',
+            'Font size',
+            'Panel text size for clock, active app, numbers, and battery',
+            9, 15, 1, 'pt',
+            'enhance-top-bar'
+        );
+        addSliderRow(
+            typoGroup,
+            'icon-size',
+            'Icon size',
+            'Panel icon size for launcher, clock, Pac-Man/ghosts, status, and power',
+            12, 24, 1, 'px',
+            'enhance-top-bar'
+        );
+
+        // === Page 2: Layout & Modules ===
+        const layoutPage = new Adw.PreferencesPage({
+            title: 'Layout & Bar',
+            icon_name: 'view-grid-symbolic',
+        });
+        window.add(layoutPage);
+
+        const leftGroup = new Adw.PreferencesGroup({
+            title: 'Left: Launcher & Clock',
+        });
+        layoutPage.add(leftGroup);
 
         addSwitchRow(
             leftGroup,
             'show-app-launcher',
             'Show top-left App Launcher pill',
-            'Add the grid button for Applications Grid (left-click) and Overview (right-click)',
+            'Left-click opens Applications Grid · Right-click toggles Overview',
             'enhance-top-bar'
         );
         addComboRow(
@@ -254,15 +406,15 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
         );
 
         const activeAppGroup = new Adw.PreferencesGroup({
-            title: 'Active App Pill',
+            title: 'Left: Active App Pill',
         });
-        topBarPage.add(activeAppGroup);
+        layoutPage.add(activeAppGroup);
 
         addSwitchRow(
             activeAppGroup,
             'show-window-pill',
             'Show active app pill',
-            'Display the currently focused app beside the clock on the left',
+            'Display the focused application beside the clock',
             'enhance-top-bar'
         );
         addComboRow(
@@ -290,7 +442,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             activeAppGroup,
             'window-empty-behavior',
             'When no window is focused',
-            'Choose whether empty workspaces display Desktop or hide the pill',
+            'Behavior on an empty workspace with no active window',
             [
                 {value: 'desktop', label: 'Show “Desktop” pill'},
                 {value: 'hide', label: 'Hide pill on empty workspace'},
@@ -298,34 +450,26 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             'enhance-top-bar',
             'show-window-pill'
         );
-        addSpinRow(
+        addSliderRow(
             activeAppGroup,
             'window-max-chars',
-            'Max label length (chars)',
-            'Clip long app or window titles cleanly with an ellipsis',
-            12, 60, 2,
+            'Max label length',
+            'Ellipsize long app or window titles beyond this character count',
+            12, 60, 2, 'ch',
             'enhance-top-bar',
             'show-window-pill'
         );
 
-        // === Page 2: Workspaces & System ===
-        const workspacePage = new Adw.PreferencesPage({
-            title: 'Workspaces & System',
-            icon_name: 'view-grid-symbolic',
-        });
-        window.add(workspacePage);
-
         const wsGroup = new Adw.PreferencesGroup({
-            title: 'Center Workspaces Capsule',
-            description: 'Replaces GNOME’s default Activities dots with an interactive workspace switcher.',
+            title: 'Center: Workspaces Capsule',
         });
-        workspacePage.add(wsGroup);
+        layoutPage.add(wsGroup);
 
         addSwitchRow(
             wsGroup,
             'show-workspace-capsule',
             'Show centered workspace capsule',
-            'Display workspaces in the center of the panel',
+            'Display interactive workspace switcher in the center of the panel',
             'enhance-top-bar'
         );
         addComboRow(
@@ -353,7 +497,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             wsGroup,
             'workspace-scroll-switch',
             'Mouse wheel switches workspaces',
-            'Scroll up or down over the center capsule to change workspaces',
+            'Scroll up or down over the center capsule to switch workspaces',
             'enhance-top-bar',
             'show-workspace-capsule'
         );
@@ -361,20 +505,20 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             wsGroup,
             'hide-activities-button',
             'Hide default Activities pill',
-            'Hide stock Activities dots even if centered workspace capsule is turned off',
+            'Hide stock Activities dots even if centered workspace capsule is off',
             'enhance-top-bar'
         );
 
         const systemGroup = new Adw.PreferencesGroup({
-            title: 'Right System & Power Pills',
+            title: 'Right: System & Power Pills',
         });
-        workspacePage.add(systemGroup);
+        layoutPage.add(systemGroup);
 
         addComboRow(
             systemGroup,
             'battery-display-mode',
             'Battery indicator format',
-            'Show battery number, icon + number, or icon only inside the Quick Settings pill',
+            'How battery status renders inside the unified Quick Settings pill',
             [
                 {value: 'number', label: 'Percentage number only (80%)'},
                 {value: 'icon-and-number', label: 'Icon + Percentage'},
@@ -386,40 +530,18 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             systemGroup,
             'show-power-pill',
             'Show dedicated power menu pill',
-            'Display Lock, Suspend, Log Out, Restart, and Power Off on the far right',
+            'Display Lock, Suspend, Log Out, Restart, and Power Off at the far right',
             'enhance-top-bar'
         );
-
-        const controlsGroup = new Adw.PreferencesGroup({
-            title: 'Mouse Controls',
-        });
-        workspacePage.add(controlsGroup);
-
-        controlsGroup.add(new Adw.ActionRow({
-            title: 'App Launcher pill',
-            subtitle: 'Left-click: Applications Grid   ·   Right-click: Activities Overview',
-        }));
-        controlsGroup.add(new Adw.ActionRow({
-            title: 'Clock / Notifications pill',
-            subtitle: 'Left-click: Calendar & Notifications   ·   Middle-click: Copy latest   ·   Right-click: Do Not Disturb',
-        }));
-        controlsGroup.add(new Adw.ActionRow({
-            title: 'Workspaces capsule',
-            subtitle: 'Left-click: Switch workspace (active toggles Overview)   ·   Scroll: Next/Prev   ·   Right-click: Overview',
-        }));
-        controlsGroup.add(new Adw.ActionRow({
-            title: 'Power pill',
-            subtitle: 'Left-click: Power menu   ·   Right-click: Power Off prompt',
-        }));
 
         const maintenanceGroup = new Adw.PreferencesGroup({
             title: 'Reset',
         });
-        workspacePage.add(maintenanceGroup);
+        layoutPage.add(maintenanceGroup);
 
         const resetRow = new Adw.ActionRow({
             title: 'Reset all Bolt GNOME settings',
-            subtitle: 'Restore every appearance, workspace, and notification preference to defaults',
+            subtitle: 'Restore padding, roundness, opacity, layout, and notification defaults',
         });
         const resetBtn = new Gtk.Button({
             label: 'Reset',
@@ -459,6 +581,14 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             'Add Open Link buttons',
             'Extracts HTTP/HTTPS, Markdown, HTML anchor, and www links into clickable buttons'
         );
+        addSpinRow(
+            notifActionsGroup,
+            'max-link-buttons',
+            'Max Open Link buttons',
+            'Limit how many link buttons can be added to a single notification (1–2)',
+            1, 2, 1,
+            'enable-link-action'
+        );
         addSwitchRow(
             notifActionsGroup,
             'show-actions-on-compact',
@@ -477,12 +607,20 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             'Compact long notifications',
             'Shorten long notification bodies to a compact summary until clicked to expand in place'
         );
-        addSpinRow(
+        addSliderRow(
             notifCompactGroup,
             'compact-max-chars',
-            'Compact character threshold',
-            'Compact notification bodies longer than this many characters (default 140)',
-            60, 400, 10,
+            'Compact character limit',
+            'Shorten notification bodies exceeding this character length',
+            60, 400, 10, 'ch',
+            'compact-long-notifications'
+        );
+        addSpinRow(
+            notifCompactGroup,
+            'compact-max-lines',
+            'Compact line limit',
+            'Shorten multi-line notifications exceeding this number of lines (1–6)',
+            1, 6, 1,
             'compact-long-notifications'
         );
 
@@ -505,6 +643,28 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
             'Toggles org.gnome.desktop.notifications show-banners and tints the clock icon when muted',
             'enhance-top-bar'
         );
+
+        const controlsGroup = new Adw.PreferencesGroup({
+            title: 'Mouse Controls',
+        });
+        notifPage.add(controlsGroup);
+
+        controlsGroup.add(new Adw.ActionRow({
+            title: 'App Launcher pill',
+            subtitle: 'Left-click: Applications Grid   ·   Right-click: Activities Overview',
+        }));
+        controlsGroup.add(new Adw.ActionRow({
+            title: 'Clock / Notifications pill',
+            subtitle: 'Left-click: Calendar & Notifications   ·   Middle-click: Copy latest   ·   Right-click: Do Not Disturb',
+        }));
+        controlsGroup.add(new Adw.ActionRow({
+            title: 'Workspaces capsule',
+            subtitle: 'Left-click: Switch workspace (active toggles Overview)   ·   Scroll: Next/Prev   ·   Right-click: Overview',
+        }));
+        controlsGroup.add(new Adw.ActionRow({
+            title: 'Power pill',
+            subtitle: 'Left-click: Power menu   ·   Right-click: Power Off prompt',
+        }));
 
         const testGroup = new Adw.PreferencesGroup({
             title: 'Try It Out',
