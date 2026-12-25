@@ -314,6 +314,8 @@ export function makeCompactBody(body, maxChars = 140, maxLines = 2) {
  * @param {boolean} [options.enableOtp=true] Whether to extract OTP/password copy actions.
  * @param {boolean} [options.compactLong=true] Whether to compact long message bodies.
  * @param {number} [options.maxChars=140] Character limit for compact mode.
+ * @param {number} [options.maxLines=2] Line threshold before compacting.
+ * @param {number} [options.maxLinkButtons=2] Maximum Open Link buttons to append.
  * @param {number} [options.existingActionCount=0] Existing action buttons already attached.
  * @param {string[]} [options.existingLabels=[]] Existing action button labels to avoid duplication.
  * @returns {{otp: string|null, links: Array<{url: string, label: string}>, compact: {isCompact: boolean, compactBody: string, fullBody: string}, actions: Array<{type: 'otp'|'link', label: string, value: string}>}}
@@ -324,6 +326,8 @@ export function planNotificationActions(title, body, options = {}) {
         enableOtp = true,
         compactLong = true,
         maxChars = 140,
+        maxLines = 2,
+        maxLinkButtons = 2,
         existingActionCount = 0,
         existingLabels = [],
     } = options;
@@ -331,8 +335,9 @@ export function planNotificationActions(title, body, options = {}) {
     const rawCombined = `${title ?? ''}\n${body ?? ''}`;
     const otp = enableOtp ? extractOtpCode(title, body) : null;
     const links = enableLink ? extractLinks(rawCombined) : [];
+    const safeLines = clampInt(maxLines, 1, 6, 2);
     const compact = compactLong
-        ? makeCompactBody(body, maxChars, 2)
+        ? makeCompactBody(body, maxChars, safeLines)
         : {
             isCompact: false,
             compactBody: stripMarkup(body),
@@ -355,10 +360,11 @@ export function planNotificationActions(title, body, options = {}) {
         }
     }
 
-    if (links.length > 0 && slotsLeft > 0) {
+    const linkCap = clampInt(maxLinkButtons, 0, MAX_NOTIFICATION_BUTTONS, 2);
+    if (links.length > 0 && slotsLeft > 0 && linkCap > 0) {
         let linksAdded = 0;
         for (const link of links) {
-            if (slotsLeft <= 0 || linksAdded >= 2)
+            if (slotsLeft <= 0 || linksAdded >= linkCap)
                 break;
 
             const duplicate = lowerExisting.some(label => label.includes('open') && label.includes(link.label.toLowerCase().replace(/^↗\s*/, '')));
@@ -461,18 +467,298 @@ export function parseHexColor(hex, fallback = '#88d1ec') {
 }
 
 /**
- * Pick a high-contrast foreground color (#0b1418 or #f8fafc) for a background hex color.
+ * Clamp a numeric preference value to an integer range.
+ *
+ * @param {number|string|null|undefined} value Candidate value.
+ * @param {number} min Minimum allowed integer.
+ * @param {number} max Maximum allowed integer.
+ * @param {number} fallback Default value when non-finite.
+ * @returns {number} Clamped integer.
+ */
+export function clampInt(value, min, max, fallback) {
+    const num = Number(value);
+    if (!Number.isFinite(num))
+        return fallback;
+    return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+/**
+ * Pick a high-contrast foreground color (#003544 or #f8fafc) for a background hex color.
  *
  * @param {string|null|undefined} hex Background hex color.
  * @returns {string} Dark or light foreground hex color.
  */
 export function pickContrastForeground(hex) {
     const normalized = parseHexColor(hex);
-    const r = Number.parseInt(normalized.slice(1, 3), 16) / 255;
-    const g = Number.parseInt(normalized.slice(3, 5), 16) / 255;
-    const b = Number.parseInt(normalized.slice(5, 7), 16) / 255;
+    const toLinear = channel => {
+        const srgb = Number.parseInt(channel, 16) / 255;
+        return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    };
+    const r = toLinear(normalized.slice(1, 3));
+    const g = toLinear(normalized.slice(3, 5));
+    const b = toLinear(normalized.slice(5, 7));
     const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    return luminance > 0.36 ? '#003544' : '#f8fafc';
+    return luminance > 0.32 ? '#003544' : '#f8fafc';
 }
+
+/**
+ * Generate runtime CSS overriding Bolt top bar geometry, spacing, roundness, opacity, and accent colors.
+ *
+ * @param {object} [opts] Customization values from GSettings.
+ * @returns {string} Valid GNOME Shell St CSS stylesheet text.
+ */
+export function buildDynamicPanelCss(opts = {}) {
+    const barHeight = clampInt(opts.barHeight, 34, 72, 52);
+    const barPaddingV = clampInt(opts.barPaddingV, 0, 14, 5);
+    const barPaddingH = clampInt(opts.barPaddingH, 0, 32, 10);
+    const pillPaddingH = clampInt(opts.pillPaddingH, 4, 28, 15);
+    const pillSpacing = clampInt(opts.pillSpacing, 0, 20, 8);
+    const qsItemSpacing = clampInt(opts.qsItemSpacing, 4, 22, 11);
+    const pillRadius = clampInt(opts.pillRadius, 0, 28, 16);
+    const barBgOpacity = clampInt(opts.barBgOpacity, 0, 100, 0);
+    const pillOpacity = clampInt(opts.pillOpacity, 25, 100, 100);
+    const pillBorderOpacity = clampInt(opts.pillBorderOpacity, 0, 40, 8);
+    const fontSize = clampInt(opts.fontSize, 9, 15, 11);
+    const iconSize = clampInt(opts.iconSize, 12, 24, 16);
+    const accent = parseHexColor(opts.accentColor, '#88d1ec');
+    const contrastFg = pickContrastForeground(accent);
+
+    const minHPadding = Math.max(4, Math.round(pillPaddingH * 0.65));
+    const compactHPadding = Math.max(6, pillPaddingH - 2);
+    const wsOuterRadius = pillRadius === 0 ? 0 : Math.min(28, pillRadius + 2);
+    const wsInnerRadius = pillRadius === 0 ? 0 : Math.max(4, pillRadius - 2);
+    const wsCapsuleHPadding = Math.max(4, Math.round(pillPaddingH * 0.45));
+    const wsItemPadV = barPaddingV >= 7 ? 2 : 3;
+    const wsItemPadH = Math.max(6, Math.round(pillPaddingH * 0.65));
+    const wsActivePadH = Math.max(9, pillPaddingH - 1);
+    const wsMinHeight = Math.max(20, Math.min(34, barHeight - barPaddingV * 2 - 12));
+
+    const barAlpha = (barBgOpacity / 100).toFixed(2);
+    const barBackground = barBgOpacity <= 0 ? 'transparent' : `rgba(10, 12, 14, ${barAlpha})`;
+    const barBorder = barBgOpacity > 0 ? '1px solid rgba(255, 255, 255, 0.06)' : 'none';
+
+    const pillAlpha = (pillOpacity / 100).toFixed(2);
+    const hoverAlpha = Math.min(1, (pillOpacity + 6) / 100).toFixed(2);
+    const activeAlpha = Math.min(1, (pillOpacity + 8) / 100).toFixed(2);
+    const pillBg = `rgba(17, 17, 19, ${pillAlpha})`;
+    const pillHoverBg = `rgba(34, 34, 38, ${hoverAlpha})`;
+    const pillActiveBg = `rgba(40, 40, 45, ${activeAlpha})`;
+    const pillBorder = pillBorderOpacity <= 0
+        ? 'none'
+        : `1px solid rgba(255, 255, 255, ${(pillBorderOpacity / 100).toFixed(2)})`;
+
+    const subFontSize = (Math.max(8.5, fontSize - 0.5)).toFixed(1);
+    const launcherIconSize = Math.min(24, iconSize + 1);
+    const clockIconSpacing = Math.max(5, Math.round(pillPaddingH * 0.55));
+
+    return `
+#panel.bolt-gnome-panel,
+#panel.bolt-gnome-panel:overview {
+    background-color: ${barBackground};
+    border-bottom: ${barBorder};
+    height: ${barHeight}px;
+    font-size: ${fontSize}pt;
+}
+
+#panel.bolt-gnome-panel #panelLeft {
+    margin-left: ${barPaddingH}px;
+    padding-top: ${barPaddingV}px;
+    padding-bottom: ${barPaddingV}px;
+    spacing: ${pillSpacing}px;
+}
+
+#panel.bolt-gnome-panel #panelCenter {
+    padding-top: ${barPaddingV}px;
+    padding-bottom: ${barPaddingV}px;
+    spacing: ${pillSpacing}px;
+}
+
+#panel.bolt-gnome-panel #panelRight {
+    margin-right: ${barPaddingH}px;
+    padding-top: ${barPaddingV}px;
+    padding-bottom: ${barPaddingV}px;
+    spacing: ${pillSpacing}px;
+}
+
+#panel.bolt-gnome-panel .panel-button,
+#panel.bolt-gnome-panel:overview .panel-button {
+    background-color: ${pillBg};
+    border: ${pillBorder};
+    border-radius: ${pillRadius}px;
+    -natural-hpadding: ${pillPaddingH}px;
+    -minimum-hpadding: ${minHPadding}px;
+}
+
+#panel.bolt-gnome-panel .panel-button:hover,
+#panel.bolt-gnome-panel .panel-button:focus,
+#panel.bolt-gnome-panel:overview .panel-button:hover,
+#panel.bolt-gnome-panel:overview .panel-button:focus {
+    background-color: ${pillHoverBg};
+}
+
+#panel.bolt-gnome-panel .panel-button:active,
+#panel.bolt-gnome-panel .panel-button:checked,
+#panel.bolt-gnome-panel:overview .panel-button:active,
+#panel.bolt-gnome-panel:overview .panel-button:checked {
+    background-color: ${pillActiveBg};
+}
+
+#panel.bolt-gnome-panel .panel-button .system-status-icon {
+    icon-size: ${iconSize}px;
+}
+
+#panel.bolt-gnome-panel .bolt-appmenu-button {
+    -natural-hpadding: ${compactHPadding}px;
+    -minimum-hpadding: ${minHPadding}px;
+}
+
+#panel.bolt-gnome-panel .bolt-appmenu-icon {
+    icon-size: ${launcherIconSize}px;
+}
+
+#panel.bolt-gnome-panel .bolt-appmenu-button:hover .bolt-appmenu-icon {
+    color: ${accent};
+}
+
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill {
+    background-color: ${pillBg} !important;
+    border: ${pillBorder} !important;
+    border-radius: ${pillRadius}px !important;
+    -natural-hpadding: ${pillPaddingH}px;
+    -minimum-hpadding: ${minHPadding}px;
+}
+
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:hover,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:focus,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill:hover {
+    background-color: ${pillHoverBg} !important;
+}
+
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:checked,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill:active,
+#panel.bolt-gnome-panel:overview .panel-button.clock-display.bolt-clock-pill:checked {
+    background-color: ${pillActiveBg} !important;
+}
+
+#panel.bolt-gnome-panel .bolt-clock-box {
+    spacing: ${clockIconSpacing}px;
+}
+
+#panel.bolt-gnome-panel .bolt-clock-icon {
+    icon-size: ${iconSize}px;
+}
+
+#panel.bolt-gnome-panel .bolt-window-pill {
+    -natural-hpadding: ${pillPaddingH}px;
+    -minimum-hpadding: ${minHPadding}px;
+}
+
+#panel.bolt-gnome-panel .bolt-window-icon StIcon {
+    icon-size: ${iconSize}px;
+}
+
+#panel.bolt-gnome-panel .bolt-window-label {
+    font-size: ${subFontSize}pt;
+}
+
+#panel.bolt-gnome-panel .bolt-workspaces-capsule,
+#panel.bolt-gnome-panel:overview .bolt-workspaces-capsule {
+    background-color: ${pillBg};
+    border: ${pillBorder};
+    border-radius: ${wsOuterRadius}px;
+    -natural-hpadding: ${wsCapsuleHPadding}px;
+    -minimum-hpadding: ${wsCapsuleHPadding}px;
+}
+
+#panel.bolt-gnome-panel .bolt-workspaces-capsule:hover,
+#panel.bolt-gnome-panel .bolt-workspaces-capsule:active,
+#panel.bolt-gnome-panel .bolt-workspaces-capsule:checked {
+    background-color: ${pillBg};
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item {
+    border-radius: ${wsInnerRadius}px;
+    padding: ${wsItemPadV}px ${wsItemPadH}px;
+    min-height: ${wsMinHeight}px;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item:hover {
+    color: ${accent};
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item:hover .bolt-ws-ghost-icon {
+    color: ${accent};
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.active {
+    background-color: ${accent};
+    color: ${contrastFg};
+    padding: ${wsItemPadV}px ${wsActivePadH}px;
+    border-radius: ${wsInnerRadius}px;
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.active .bolt-ws-pacman-icon,
+#panel.bolt-gnome-panel .bolt-ws-item.active .bolt-ws-number {
+    color: ${contrastFg};
+}
+
+#panel.bolt-gnome-panel .bolt-ws-active-dot {
+    background-color: ${contrastFg};
+}
+
+#panel.bolt-gnome-panel .bolt-ws-pacman-icon,
+#panel.bolt-gnome-panel .bolt-ws-ghost-icon,
+#panel.bolt-gnome-panel .bolt-ws-app-icon {
+    icon-size: ${iconSize}px;
+}
+
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill,
+#panel.bolt-gnome-panel:overview .panel-button.bolt-qs-pill {
+    background-color: ${pillBg};
+    border: ${pillBorder};
+    border-radius: ${pillRadius}px;
+    -natural-hpadding: ${pillPaddingH}px;
+    -minimum-hpadding: ${minHPadding}px;
+}
+
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:hover,
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:focus {
+    background-color: ${pillHoverBg};
+}
+
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:checked,
+#panel.bolt-gnome-panel .panel-button.bolt-qs-pill:active {
+    background-color: ${pillActiveBg};
+}
+
+#panel.bolt-gnome-panel .bolt-qs-pill .bolt-qs-strip {
+    spacing: ${qsItemSpacing}px;
+}
+
+#panel.bolt-gnome-panel .bolt-qs-pill .bolt-qs-strip > .panel-status-indicators-box > .system-status-icon {
+    icon-size: ${iconSize}px;
+}
+
+#panel.bolt-gnome-panel .bolt-qs-pill .bolt-qs-strip .power-status {
+    font-size: ${subFontSize}pt;
+}
+
+#panel.bolt-gnome-panel .bolt-power-pill {
+    -natural-hpadding: ${compactHPadding}px;
+    -minimum-hpadding: ${minHPadding}px;
+}
+
+#panel.bolt-gnome-panel .bolt-power-icon {
+    icon-size: ${iconSize}px;
+}
+
+#panel.bolt-gnome-panel .panel-button.bolt-copied-flash,
+#panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill.bolt-copied-flash {
+    border-color: ${accent} !important;
+}
+`.trim();
+}
+
 
 
