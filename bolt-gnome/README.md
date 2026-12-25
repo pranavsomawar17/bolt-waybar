@@ -7,7 +7,7 @@ See [features.md](./features.md) for the complete feature checklist.
 ## What It Does
 
 1. **Waybar-Style Floating Pill Top Bar (`Main.panel`)**
-   - **Transparent panel** with `#111113` floating rounded pills and subtle borders.
+   - **Transparent pill bar with live customization** — Sliders for bar height, outer/inner padding, pill spacing, corner roundness (`0–28 px`), bar/pill opacity, font/icon size, and accent color picker (`#88d1ec` default).
    - **Left:**
      - App Launcher pill (`view-app-grid-symbolic`: left-click Apps Grid, right-click Overview)
      - Clock & Calendar pill (`HH:MM | Day, DD Mon` format, left-click Calendar & Notifications, middle-click Copy latest notification, right-click Toggle Do Not Disturb)
@@ -22,7 +22,7 @@ See [features.md](./features.md) for the complete feature checklist.
 2. **Smart Notifications (`Main.messageTray`)**
    - **OTP / Password Copy**: Adds a one-click `Copy <code>` button when a notification contains a 4–8 digit verification code or temporary password.
    - **Open Link**: Extracts HTTP/HTTPS links (plain URLs, Markdown links, `<a href="...">`, and `www.` links) into clickable `↗ Open ...` buttons.
-   - **Compact Long Messages + Click-to-Expand**: Shortens long messages (`> 140` characters or `> 2` lines by default) to a compact preview. Clicking the notification expands the full text in place; clicking again collapses it.
+   - **Compact Long Messages + Click-to-Expand**: Shortens long messages (`> 140` characters or `> 2` lines by default; both adjustable in Preferences) to a compact preview. Clicking the notification expands the full text in place; clicking again collapses it.
 
 ## Install / Reload
 
