@@ -8,29 +8,75 @@
     </key>
     <key name="bar-height" type="i">
       <default>52</default>
-      <range min="36" max="68"/>
+      <range min="34" max="72"/>
       <summary>Top bar height in pixels</summary>
-      <description>Adjusts the overall height of the top bar and pill padding.</description>
+      <description>Adjusts the overall thickness of the top bar.</description>
     </key>
-    <key name="bar-transparency" type="s">
-      <default>'transparent'</default>
-      <choices>
-        <choice value='transparent'/>
-        <choice value='frosted'/>
-        <choice value='solid'/>
-      </choices>
-      <summary>Top bar background mode</summary>
-      <description>Controls whether pills float over a transparent panel, frosted translucent bar, or solid dark bar.</description>
+    <key name="bar-padding-v" type="i">
+      <default>5</default>
+      <range min="0" max="14"/>
+      <summary>Top and bottom panel padding</summary>
+      <description>Vertical space in pixels above and below the floating pills inside the top bar.</description>
     </key>
-    <key name="pill-style" type="s">
-      <default>'rounded'</default>
-      <choices>
-        <choice value='rounded'/>
-        <choice value='pill'/>
-        <choice value='sharp'/>
-      </choices>
-      <summary>Pill corner radius style</summary>
-      <description>Sets corner rounding across top bar pills.</description>
+    <key name="bar-padding-h" type="i">
+      <default>10</default>
+      <range min="0" max="32"/>
+      <summary>Left and right panel edge padding</summary>
+      <description>Horizontal margin in pixels between the screen edges and the outer pills.</description>
+    </key>
+    <key name="pill-padding-h" type="i">
+      <default>15</default>
+      <range min="4" max="28"/>
+      <summary>Horizontal padding inside pills</summary>
+      <description>Inner left and right padding in pixels inside each panel pill.</description>
+    </key>
+    <key name="pill-spacing" type="i">
+      <default>8</default>
+      <range min="0" max="20"/>
+      <summary>Gap between pills</summary>
+      <description>Horizontal spacing in pixels between adjacent pills on the bar.</description>
+    </key>
+    <key name="qs-item-spacing" type="i">
+      <default>11</default>
+      <range min="4" max="22"/>
+      <summary>Quick Settings icon spacing</summary>
+      <description>Spacing in pixels between status indicators inside the unified Quick Settings pill.</description>
+    </key>
+    <key name="pill-radius" type="i">
+      <default>16</default>
+      <range min="0" max="28"/>
+      <summary>Pill corner roundness</summary>
+      <description>Border radius in pixels for panel pills and workspace indicators (0 = square, 28 = full pill).</description>
+    </key>
+    <key name="bar-bg-opacity" type="i">
+      <default>0</default>
+      <range min="0" max="100"/>
+      <summary>Top bar backdrop opacity percentage</summary>
+      <description>Controls panel backdrop opacity from 0% (completely transparent) to 100% (solid dark).</description>
+    </key>
+    <key name="pill-opacity" type="i">
+      <default>100</default>
+      <range min="25" max="100"/>
+      <summary>Pill background opacity percentage</summary>
+      <description>Controls opacity of the floating dark pill backgrounds.</description>
+    </key>
+    <key name="pill-border-opacity" type="i">
+      <default>8</default>
+      <range min="0" max="40"/>
+      <summary>Pill border opacity percentage</summary>
+      <description>Controls opacity of the hairline outline around pills (0 disables border).</description>
+    </key>
+    <key name="font-size" type="i">
+      <default>11</default>
+      <range min="9" max="15"/>
+      <summary>Panel font size in points</summary>
+      <description>Sets typography scale across clock, active app, workspace numbers, and battery text.</description>
+    </key>
+    <key name="icon-size" type="i">
+      <default>16</default>
+      <range min="12" max="24"/>
+      <summary>Panel icon size in pixels</summary>
+      <description>Sets icon size across launcher, clock, active app, Pac-Man/ghosts, status, and power pills.</description>
     </key>
     <key name="accent-color" type="s">
       <default>'#88d1ec'</default>
@@ -153,6 +199,12 @@
       <summary>Extract links into Open Link buttons</summary>
       <description>Extracts HTTP/HTTPS links from notifications and adds clickable Open Link buttons.</description>
     </key>
+    <key name="max-link-buttons" type="i">
+      <default>2</default>
+      <range min="1" max="2"/>
+      <summary>Maximum Open Link buttons per notification</summary>
+      <description>Limits how many extracted link buttons are appended to a notification.</description>
+    </key>
     <key name="enable-otp-action" type="b">
       <default>true</default>
       <summary>Add Copy button for OTP/password codes</summary>
@@ -168,6 +220,12 @@
       <range min="60" max="400"/>
       <summary>Maximum characters before compacting</summary>
       <description>Character threshold above which a notification body is shortened to a compact preview.</description>
+    </key>
+    <key name="compact-max-lines" type="i">
+      <default>2</default>
+      <range min="1" max="6"/>
+      <summary>Maximum lines before compacting</summary>
+      <description>Line threshold above which multi-line notification bodies are shortened to a compact preview.</description>
     </key>
     <key name="show-actions-on-compact" type="b">
       <default>true</default>
