@@ -22,8 +22,12 @@
   color: #003544;
 }
 
-#workspaces button.special {
+#workspaces button.special:not(.active) {
   color: #e1e0ff;
+}
+
+#workspaces button.active.special {
+  color: #003544;
 }
 
 #workspaces button:hover {
