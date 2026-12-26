@@ -178,6 +178,44 @@ def hyprctl_json(cmd: str) -> object:
 _USE_LUA_DISPATCH: bool | None = None
 
 
+def normalize_workspace_key(ws_info: object) -> tuple[bool, str]:
+    """Return `(is_special, canonical_key)` for a Hyprland workspace JSON object."""
+    if not isinstance(ws_info, dict):
+        return False, ""
+
+    ws_id = ws_info.get("id")
+    ws_type = str(ws_info.get("type") or "").strip().lower()
+    ws_addr = str(ws_info.get("address") or "").strip()
+    ws_name = str(ws_info.get("name") or "").strip()
+
+    is_special = (
+        ws_type == "special"
+        or ws_addr.startswith("special:")
+        or ws_name.startswith("special:")
+        or ws_name == "special"
+        or (isinstance(ws_id, int) and ws_id < 0)
+    )
+    if is_special:
+        raw = (
+            ws_addr
+            if ws_addr.startswith("special:")
+            else (ws_name or ws_addr)
+        )
+        if not raw or raw in ("special", "special:"):
+            return True, "special:"
+        return True, raw if raw.startswith("special:") else f"special:{raw}"
+
+    if isinstance(ws_id, int) and ws_id > 0:
+        return False, str(ws_id)
+    if ws_addr.isdigit() and int(ws_addr) > 0:
+        return False, ws_addr
+    if ws_name.isdigit() and int(ws_name) > 0:
+        return False, ws_name
+    if ws_name:
+        return False, ws_name
+    return False, ""
+
+
 def _build_dispatch_args(ws_key: str, lua_mode: bool) -> list[str]:
     """Build `hyprctl dispatch` argv for either Lua or classic Hyprland."""
     if lua_mode:
@@ -486,47 +524,69 @@ class WorkspacesDndBar:
         monitors = hyprctl_json("monitors") or []
         active_ws = hyprctl_json("activeworkspace") or {}
 
-        active_id = str(active_ws.get("id", ""))
-        if active_id:
+        active_is_special, active_key = normalize_workspace_key(active_ws)
+        if active_key:
             # Clear urgent markers for clients on the newly focused workspace.
             for client in clients:
-                if str(client.get("workspace", {}).get("id", "")) == active_id:
+                _, c_key = normalize_workspace_key(client.get("workspace", {}))
+                if c_key == active_key:
                     self.urgent_addresses.discard(str(client.get("address", "")))
 
-        special_active = {
-            str(m.get("specialWorkspace", {}).get("name", ""))
-            for m in monitors
-            if isinstance(m, dict) and m.get("specialWorkspace", {}).get("name")
-        }
-        focused_mon_ws = {
-            str(m.get("activeWorkspace", {}).get("id", ""))
-            for m in monitors
-            if isinstance(m, dict) and m.get("focused")
-        }
-        if active_id:
-            focused_mon_ws.add(active_id)
+        special_active: set[str] = set()
+        if active_is_special and active_key:
+            special_active.add(active_key)
+
+        for mon in monitors:
+            if not isinstance(mon, dict):
+                continue
+            sw = mon.get("specialWorkspace")
+            if isinstance(sw, dict) and (sw.get("name") or sw.get("address") or sw.get("type") == "special"):
+                _, sw_key = normalize_workspace_key(sw)
+                if sw_key:
+                    special_active.add(sw_key)
+
+        focused_mon_ws: set[str] = set()
+        for mon in monitors:
+            if isinstance(mon, dict) and mon.get("focused"):
+                is_sp, mon_key = normalize_workspace_key(mon.get("activeWorkspace", {}))
+                if not is_sp and mon_key:
+                    focused_mon_ws.add(mon_key)
+        if active_key and not active_is_special:
+            focused_mon_ws.add(active_key)
 
         ws_clients: dict[str, list[dict]] = {}
+        special_keys_set: set[str] = set()
         for client in clients:
-            ws_info = client.get("workspace", {})
-            ws_id = ws_info.get("id")
-            ws_name = str(ws_info.get("name", ""))
-            key = ws_name if (isinstance(ws_id, int) and ws_id < 0) else str(ws_id)
+            if not isinstance(client, dict):
+                continue
+            is_sp, key = normalize_workspace_key(client.get("workspace", {}))
             if key:
                 ws_clients.setdefault(key, []).append(client)
+                if is_sp and self.cfg["show_special"]:
+                    special_keys_set.add(key)
 
         numbered_ids: set[int] = set(range(1, self.cfg["persistent_count"] + 1))
-        special_keys: list[str] = []
+        named_keys: set[str] = set()
         for ws in workspaces:
-            ws_id = ws.get("id")
-            ws_name = str(ws.get("name", ""))
-            if isinstance(ws_id, int) and ws_id > 0:
-                numbered_ids.add(ws_id)
-            elif isinstance(ws_id, int) and ws_id < 0 and self.cfg["show_special"]:
-                if ws_name and ws_name not in special_keys:
-                    special_keys.append(ws_name)
+            is_sp, ws_key = normalize_workspace_key(ws)
+            if not ws_key:
+                continue
+            if is_sp:
+                if self.cfg["show_special"]:
+                    special_keys_set.add(ws_key)
+            elif ws_key.isdigit():
+                numbered_ids.add(int(ws_key))
+            else:
+                named_keys.add(ws_key)
 
-        ordered_keys = [str(i) for i in sorted(numbered_ids)] + sorted(special_keys)
+        if self.cfg["show_special"]:
+            special_keys_set.update(k for k in special_active if k)
+
+        ordered_keys = (
+            [str(i) for i in sorted(numbered_ids)]
+            + sorted(named_keys)
+            + sorted(special_keys_set)
+        )
         icons_cfg = self.cfg["format_icons"]
         rewrite = self.cfg["window_rewrite"]
         default_win_icon = self.cfg["window_rewrite_default"]
@@ -611,14 +671,15 @@ class WorkspacesDndBar:
         if ">>" not in line:
             return
         event, payload = line.split(">>", 1)
-        if event == "urgent":
-            addr = payload.strip()
+        base_event = event[:-2] if event.endswith("v2") else event
+        if base_event == "urgent":
+            addr = payload.split(",", 1)[0].strip()
             if not addr.startswith("0x"):
                 addr = f"0x{addr}"
             self.urgent_addresses.add(addr)
-        if event in INTERESTING_EVENTS:
+        if base_event in INTERESTING_EVENTS:
             GLib.idle_add(self.schedule_refresh)
-            if event in ("monitoradded", "monitorremoved"):
+            if base_event in ("monitoradded", "monitorremoved"):
                 GLib.idle_add(self._recreate_on_monitor_change)
 
     def _recreate_on_monitor_change(self) -> bool:
