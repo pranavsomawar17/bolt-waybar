@@ -1,8 +1,8 @@
 {
-  "name": "Bolt GNOME",
-  "description": "Transforms GNOME's single top bar into Bolt's Waybar-style floating pill layout (left launcher/clock/active-app pills, center Pac-Man workspace capsule, combined right status & battery percentage pill, power menu) plus notification OTP copy, Open Link, and click-to-expand compact messages.",
-  "uuid": "bolt-gnome@pranavsomawar17.github.io",
-  "settings-schema": "org.gnome.shell.extensions.bolt-gnome",
+  "name": "Bolt Top Bar",
+  "description": "Transforms the single top bar into a floating pill layout with app launcher, clock/calendar, active app indicator, Pac-Man workspaces, numeric battery status, and power menu. Enhances notifications with click-to-expand compact messages, clickable Open Link buttons, and user-triggered Copy or middle-click actions that write OTP codes or notification text to the clipboard.",
+  "uuid": "bolt-topbar@pranavsomawar17.github.io",
+  "settings-schema": "org.gnome.shell.extensions.bolt-topbar",
   "shell-version": [
     "46",
     "47",

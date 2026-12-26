@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.bolt-gnome" path="/org/gnome/shell/extensions/bolt-gnome/">
+  <schema id="org.gnome.shell.extensions.bolt-topbar" path="/org/gnome/shell/extensions/bolt-topbar/">
     <key name="enhance-top-bar" type="b">
       <default>true</default>
       <summary>Use Bolt floating pill top bar</summary>
