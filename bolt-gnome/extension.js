@@ -26,14 +26,6 @@ import {
 const NOTIFICATIONS_SCHEMA = 'org.gnome.desktop.notifications';
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 
-function isWindowSkipTaskbar(win) {
-    if (!win)
-        return false;
-    if (typeof win.is_skip_taskbar === 'function')
-        return Boolean(win.is_skip_taskbar());
-    return Boolean(win.skip_taskbar);
-}
-
 const BoltAppMenuButton = GObject.registerClass(
 class BoltAppMenuButton extends PanelMenu.Button {
     _init() {
@@ -173,7 +165,7 @@ class BoltWindowPill extends PanelMenu.Button {
     _updateLabel() {
         const cfg = this._getConfig();
         const win = this._focusedWindow ?? global.display.focus_window;
-        if (isWindowSkipTaskbar(win)) {
+        if (win?.skip_taskbar) {
             this._clearIcon();
             this.container.hide();
             return;
@@ -323,7 +315,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
             const ws = this._workspaceManager.get_workspace_by_index(i);
             this._connectWorkspaceSignals(ws);
 
-            const windows = ws.list_windows().filter(w => !isWindowSkipTaskbar(w));
+            const windows = ws.list_windows().filter(w => !w.skip_taskbar);
             const isActive = i === activeIndex;
             const isOccupied = windows.length > 0;
 
@@ -462,7 +454,15 @@ class BoltPowerButton extends PanelMenu.Button {
         this.add_child(this._icon);
 
         this._systemActions = SystemActions.getDefault();
+        this._bindings = [];
         this._populateMenu();
+
+        this.connect('destroy', () => {
+            for (const binding of this._bindings)
+                binding.unbind();
+            this._bindings = [];
+            this._systemActions = null;
+        });
 
         this._clickGesture?.set_enabled(false);
         this.connect('captured-event', (_actor, event) => {
@@ -506,16 +506,16 @@ class BoltPowerButton extends PanelMenu.Button {
         });
         this.menu.addMenuItem(item);
 
-        this._systemActions.bind_property(
+        this._bindings.push(this._systemActions.bind_property(
             propName,
             item,
             'visible',
             GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE
-        );
+        ));
     }
 });
 
-export default class BoltGnomeExtension extends Extension {
+export default class BoltTopBarExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._notifSettings = new Gio.Settings({schema_id: NOTIFICATIONS_SCHEMA});
@@ -529,7 +529,7 @@ export default class BoltGnomeExtension extends Extension {
         this._qsChildAddedSignalId = 0;
         this._systemSyncProto = null;
 
-        this._dynamicCssDir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'bolt-gnome']);
+        this._dynamicCssDir = GLib.build_filenamev([GLib.get_user_cache_dir(), this.uuid]);
         this._dynamicCssSlot = 0;
         this._dynamicCssFile = null;
         this._activeTheme = null;
@@ -611,6 +611,13 @@ export default class BoltGnomeExtension extends Extension {
         this._settings = null;
         this._notifSettings = null;
         this._interfaceSettings = null;
+        this._sourceSignals = null;
+        this._notificationSignals = null;
+        this._processedNotifications = null;
+        this._notificationMeta = null;
+        this._settingsSignalIds = null;
+        this._traySignalIds = null;
+        this._dynamicCssDir = null;
     }
 
     _setupSettingsWatchers() {
@@ -753,21 +760,33 @@ export default class BoltGnomeExtension extends Extension {
             this._dynamicCssFile = nextFile;
             this._dynamicCssSlot = nextSlot;
         } catch (e) {
-            console.error(`[bolt-gnome] Failed to load dynamic CSS: ${e.message}`);
+            console.error(`[Bolt Top Bar] Failed to load dynamic CSS: ${e.message}`);
             return;
         }
 
         if (prevFile && !prevFile.equal(nextFile)) {
-            try {
-                theme?.unload_stylesheet(prevFile);
-            } catch {
-                // Ignore if previous St.Theme instance was already replaced.
-            }
-            try {
-                prevFile.delete(null);
-            } catch {
-                // Ignore cleanup error for stale temp file.
-            }
+            this._unloadThemeStylesheet(theme, prevFile);
+            this._deleteFileIfExists(prevFile);
+        }
+    }
+
+    _unloadThemeStylesheet(theme, file) {
+        if (!theme || !file)
+            return;
+        try {
+            theme.unload_stylesheet(file);
+        } catch (e) {
+            console.warn(`[Bolt Top Bar] Could not unload stylesheet: ${e.message}`);
+        }
+    }
+
+    _deleteFileIfExists(file) {
+        if (!file?.query_exists(null))
+            return;
+        try {
+            file.delete(null);
+        } catch (e) {
+            console.warn(`[Bolt Top Bar] Could not delete temp CSS file: ${e.message}`);
         }
     }
 
@@ -779,26 +798,17 @@ export default class BoltGnomeExtension extends Extension {
 
         const theme = this._activeTheme ?? St.ThemeContext.get_for_stage(global.stage).get_theme();
         if (this._dynamicCssFile) {
-            try {
-                theme?.unload_stylesheet(this._dynamicCssFile);
-            } catch {
-                // Ignore if theme already cleared.
-            }
+            this._unloadThemeStylesheet(theme, this._dynamicCssFile);
             this._dynamicCssFile = null;
         }
         this._activeTheme = null;
 
-        if (cleanupDisk) {
+        if (cleanupDisk && this._dynamicCssDir) {
             for (const slot of [0, 1]) {
                 const file = Gio.File.new_for_path(
                     GLib.build_filenamev([this._dynamicCssDir, `dynamic-${slot}.css`])
                 );
-                try {
-                    if (file.query_exists(null))
-                        file.delete(null);
-                } catch {
-                    // Ignore cleanup errors.
-                }
+                this._deleteFileIfExists(file);
             }
         }
     }
@@ -1256,51 +1266,47 @@ export default class BoltGnomeExtension extends Extension {
 
     _setupNotifications() {
         const ext = this;
-        const msgProto = MessageList.NotificationMessage?.prototype;
+        const msgProto = MessageList.NotificationMessage.prototype;
 
-        if (msgProto && typeof msgProto.vfunc_clicked === 'function') {
-            this._injectionManager.overrideMethod(
-                msgProto,
-                'vfunc_clicked',
-                originalMethod => {
-                    return function (...args) {
-                        const meta = ext._notificationMeta.get(this.notification);
-                        if (meta?.isCompact && ext._settings?.get_boolean('compact-long-notifications')) {
-                            meta.isExpandedByUser = !meta.isExpandedByUser;
-                            const nextBody = meta.isExpandedByUser ? meta.fullBody : meta.compactBody;
-                            ext._setNotificationText(this.notification, this, nextBody);
+        this._injectionManager.overrideMethod(
+            msgProto,
+            'vfunc_clicked',
+            originalMethod => {
+                return function (...args) {
+                    const meta = ext._notificationMeta?.get(this.notification);
+                    if (meta?.isCompact && ext._settings?.get_boolean('compact-long-notifications')) {
+                        meta.isExpandedByUser = !meta.isExpandedByUser;
+                        const nextBody = meta.isExpandedByUser ? meta.fullBody : meta.compactBody;
+                        ext._setNotificationText(this.notification, this, nextBody);
 
-                            if (meta.isExpandedByUser && !this.expanded)
-                                this.expand(true);
-                            else if (!meta.isExpandedByUser && this.expanded)
-                                this.unexpand(true);
-                            return;
-                        }
-                        return originalMethod.apply(this, args);
-                    };
-                }
-            );
-        }
+                        if (meta.isExpandedByUser && !this.expanded)
+                            this.expand(true);
+                        else if (!meta.isExpandedByUser && this.expanded)
+                            this.unexpand(true);
+                        return;
+                    }
+                    return originalMethod.apply(this, args);
+                };
+            }
+        );
 
-        if (msgProto && typeof msgProto.setActionArea === 'function') {
-            this._injectionManager.overrideMethod(
-                msgProto,
-                'setActionArea',
-                originalMethod => {
-                    return function (actor) {
-                        originalMethod.call(this, actor);
-                        const meta = ext._notificationMeta.get(this.notification);
-                        if (
-                            actor &&
-                            meta?.hasQuickActions &&
-                            ext._settings?.get_boolean('show-actions-on-compact')
-                        ) {
-                            this._actionBin?.show();
-                        }
-                    };
-                }
-            );
-        }
+        this._injectionManager.overrideMethod(
+            msgProto,
+            'setActionArea',
+            originalMethod => {
+                return function (actor) {
+                    originalMethod.call(this, actor);
+                    const meta = ext._notificationMeta?.get(this.notification);
+                    if (
+                        actor &&
+                        meta?.hasQuickActions &&
+                        ext._settings?.get_boolean('show-actions-on-compact')
+                    ) {
+                        this._actionBin?.show();
+                    }
+                };
+            }
+        );
 
         for (const source of Main.messageTray.getSources())
             this._connectSource(source);
@@ -1445,7 +1451,7 @@ export default class BoltGnomeExtension extends Extension {
             const context = global.create_app_launch_context(0, -1);
             Gio.app_info_launch_default_for_uri(url, context);
         } catch (e) {
-            console.error(`[bolt-gnome] Failed to launch URI ${url}: ${e.message}`);
+            console.error(`[Bolt Top Bar] Failed to launch URI ${url}: ${e.message}`);
         }
     }
 }

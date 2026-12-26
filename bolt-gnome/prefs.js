@@ -16,7 +16,7 @@ const ACCENT_PRESETS = [
     {hex: '#f38ba8', name: 'Coral'},
 ];
 
-export default class BoltGnomePreferences extends ExtensionPreferences {
+export default class BoltTopBarPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         const signalIds = [];
@@ -540,7 +540,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
         layoutPage.add(maintenanceGroup);
 
         const resetRow = new Adw.ActionRow({
-            title: 'Reset all Bolt GNOME settings',
+            title: 'Reset all Bolt Top Bar settings',
             subtitle: 'Restore padding, roundness, opacity, layout, and notification defaults',
         });
         const resetBtn = new Gtk.Button({
@@ -551,7 +551,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
         resetBtn.connect('clicked', () => {
             for (const key of settings.settings_schema.list_keys())
                 settings.reset(key);
-            window.add_toast(new Adw.Toast({title: 'All Bolt GNOME settings reset to defaults'}));
+            window.add_toast(new Adw.Toast({title: 'All Bolt Top Bar settings reset to defaults'}));
         });
         resetRow.add_suffix(resetBtn);
         maintenanceGroup.add(resetRow);
@@ -689,7 +689,7 @@ export default class BoltGnomePreferences extends ExtensionPreferences {
                     'org.freedesktop.Notifications',
                     'Notify',
                     new GLib.Variant('(susssasa{sv}i)', [
-                        'Bolt GNOME',
+                        'Bolt Top Bar',
                         0,
                         'preferences-system-notifications-symbolic',
                         'Bolt Security Test',
