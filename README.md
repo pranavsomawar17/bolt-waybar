@@ -76,3 +76,4 @@ gnome-extensions prefs bolt-topbar@pranavsomawar17.github.io
 - **Hyprland:** Tweak palette in `tokens/colors.css` (live `~/.config/waybar/colors.css` is linked automatically via `install.sh`) or reorder modules in `config.jsonc`.
 - **GNOME:** Customize padding, corner roundness, opacity, font/icon sizes, battery readout, and compact thresholds live in `gnome-extensions prefs bolt-topbar@pranavsomawar17.github.io`.
 - Based on [Waybar](https://github.com/Alexays/Waybar) (Athena structure) & [SwayNC](https://github.com/ErikReider/SwayNotificationCenter), crafted for Hyprland & GNOME by [Pranav Somawar](https://github.com/pranavsomawar17).
+- **License:** [GPL-2.0-or-later](LICENSE)
