@@ -1,6 +1,6 @@
-# Bolt GNOME
+# Bolt Top Bar
 
-A GNOME Shell extension (**GNOME Shell 46–51**) that transforms GNOME's existing top bar in-place into Bolt's Waybar floating dark pill layout (`waybar.jpg`) and enhances GNOME notifications — without spawning a second bar.
+A GNOME Shell extension (**GNOME Shell 46–51**) that transforms GNOME's existing top bar in-place into Bolt's Waybar floating dark pill layout (`waybar.jpg`) and enhances notifications — without spawning a second bar.
 
 See [features.md](./features.md) for the complete feature checklist.
 
@@ -32,11 +32,17 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Note: If you already enabled `bolt-gnome` in an active GNOME session, re-run `./install.sh` (to recompile the updated GSettings schema) and reload GNOME Shell (log out/in on Wayland, or `Alt+F2` -> `r` on X11) so the updated `extension.js`, `stylesheet.css`, and `prefs.js` take effect:
+Note: If you already enabled an older version in an active GNOME session, re-run `./install.sh` (which compiles schemas and cleans up the legacy UUID) and reload GNOME Shell (log out/in on Wayland, or `Alt+F2` -> `r` on X11) so the updated `extension.js`, `stylesheet.css`, and `prefs.js` take effect:
 
 ```bash
-gnome-extensions enable bolt-gnome@pranavsomawar17.github.io
-gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
+gnome-extensions enable bolt-topbar@pranavsomawar17.github.io
+gnome-extensions prefs bolt-topbar@pranavsomawar17.github.io
+```
+
+To build a clean `.shell-extension.zip` bundle for **extensions.gnome.org**:
+
+```bash
+./install.sh --pack
 ```
 
 To uninstall:

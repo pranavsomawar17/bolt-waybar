@@ -43,10 +43,10 @@ Then press **`SUPER + CTRL + T`** to pick **Bolt** in the ML4W switcher (or relo
 ```
 Log out and back in on Wayland (`Alt+F2` → `r` on X11), then enable & configure:
 ```bash
-gnome-extensions enable bolt-gnome@pranavsomawar17.github.io
-gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
+gnome-extensions enable bolt-topbar@pranavsomawar17.github.io
+gnome-extensions prefs bolt-topbar@pranavsomawar17.github.io
 ```
-*Requires GNOME Shell 46–51 and `glib-compile-schemas`. Replaces your existing top bar in place — see [GNOME Features](bolt-gnome/features.md).*
+*Requires GNOME Shell 46–51 and `glib-compile-schemas`. Build an extensions.gnome.org zip via `./bolt-gnome/install.sh --pack` — see [Extension Features](bolt-gnome/features.md).*
 
 ---
 
@@ -74,5 +74,5 @@ gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io
 
 ## Customization & Credits
 - **Hyprland:** Tweak palette in `tokens/colors.css` (live `~/.config/waybar/colors.css` is linked automatically via `install.sh`) or reorder modules in `config.jsonc`.
-- **GNOME:** Customize padding, corner roundness, opacity, font/icon sizes, battery readout, and compact thresholds live in `gnome-extensions prefs bolt-gnome@pranavsomawar17.github.io`.
+- **GNOME:** Customize padding, corner roundness, opacity, font/icon sizes, battery readout, and compact thresholds live in `gnome-extensions prefs bolt-topbar@pranavsomawar17.github.io`.
 - Based on [Waybar](https://github.com/Alexays/Waybar) (Athena structure) & [SwayNC](https://github.com/ErikReider/SwayNotificationCenter), crafted for Hyprland & GNOME by [Pranav Somawar](https://github.com/pranavsomawar17).

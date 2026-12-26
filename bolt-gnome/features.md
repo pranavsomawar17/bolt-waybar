@@ -1,11 +1,11 @@
-# Bolt GNOME Extension — Features & Status
+# Bolt Top Bar — Features & Status
 
-A GNOME-native extension (**GNOME Shell 46–51**) in `bolt-gnome/` that restyles and reorganizes GNOME Shell's existing `Main.panel` into Bolt's customizable Waybar-style floating pill top bar (without spawning a second bar) while adding smart notification actions and compact messages.
+A Shell-native extension (**GNOME Shell 46–51**, UUID `bolt-topbar@pranavsomawar17.github.io`) in `bolt-gnome/` that restyles and reorganizes GNOME Shell's existing `Main.panel` into Bolt's customizable Waybar-style floating pill top bar (without spawning a second bar) while adding smart notification actions and compact messages.
 
 ## Top Bar Replacement (`Main.panel`)
 
 - [x] **Single Native Bar (No Second Bar):** Replaces/restyles GNOME Shell's existing `Main.panel` in-place and restores all stock widgets, parents, clock text, inline styles, and gestures cleanly on disable.
-- [x] **Live Dynamic CSS Customization:** Slider controls for bar thickness (`34–72 px`), vertical & horizontal panel padding, inner pill padding, pill spacing, Quick Settings icon gap, corner roundness (`0–28 px`), bar backdrop & pill opacity, border opacity, font size (`9–15 pt`), icon size (`12–24 px`), and accent highlight color (6 presets + full color picker with WCAG contrast text).
+- [x] **Live Dynamic CSS Customization:** Slider controls for bar thickness (`34–72 px`), vertical & horizontal panel padding, inner pill padding, pill spacing, Quick Settings icon gap, corner roundness (`0–28 px`), bar backdrop & pill opacity, border opacity, font size (`9–15 pt`), icon size (`12–24 px`), and accent highlight color (6 presets + full color picker with WCAG contrast text), loaded cleanly via `St.ThemeContext`.
 - [x] **Top-Left App Launcher Icon (`bolt-appmenu`):** Native `view-app-grid-symbolic` dark pill (`Left-click`: Applications Grid, `Right-click`: Activities Overview), toggleable in preferences.
 - [x] **Left Clock & Notifications Pill (`dateMenu`):** Reparented into the left box with selectable formats (`Waybar`, `Date first`, `Time only`, or `Stock GNOME`), optional clock icon, left-click Calendar & Notifications drawer, and toggleable middle-click copy & right-click Do Not Disturb shortcuts.
 - [x] **Left Active App Pill (`bolt-window-title`):** Displays the focused application's icon and name beside the clock (`App name`, `App name · Title`, or `Window title`), configurable icon visibility, max character limit, and empty workspace behavior (`Show Desktop` or `Hide`).
@@ -23,10 +23,11 @@ A GNOME-native extension (**GNOME Shell 46–51**) in `bolt-gnome/` that restyle
 ## Configuration & Tooling
 
 - [x] **3-Tab Libadwaita Preferences UI (`prefs.js`):** Organized into **Appearance** (sliders for sizing, padding, radius, opacity, typography/icons, color picker), **Layout & Bar**, and **Notifications** pages with live test notification and reset-to-defaults support.
-- [x] **Installer Script (`install.sh`):** Compiles schemas, installs via symlink/copy to `~/.local/share/gnome-shell/extensions/`, supports `--uninstall`, and enables the extension.
-- [x] **Unit-Tested Pure Parsers (`lib/parsers.js`):** Verified with `gjs -m` for link extraction, OTP extraction, compaction boundaries, clock patterns, and color contrast helpers.
+- [x] **Installer & E.G.O. Packager (`install.sh`):** Compiles schemas (`glib-compile-schemas --strict`), migrates legacy UUID installs, installs via symlink/copy to `~/.local/share/gnome-shell/extensions/`, builds clean `extensions.gnome.org` bundles via `--pack`, supports `--uninstall`, and enables the extension.
+- [x] **E.G.O. Review Compliance:** Trademark-clean metadata (`Bolt Top Bar` / `bolt-topbar@pranavsomawar17.github.io`), explicit clipboard access declaration, bundled GPL-2.0-or-later `LICENSE`, strict `enable()`/`disable()` lifecycle cleanup, and clean `prefs.js` isolation.
+- [x] **Multi-Version Manifest (`shell-version` 46–51):** Supports GNOME Shell `46`, `47`, `48`, `49`, `50`, and `51` cleanly (uses `captured-event` + `skip_taskbar` across releases).
+- [x] **Unit-Tested Pure Parsers (`lib/parsers.js`):** Verified with `gjs -m` for link extraction, OTP extraction, compaction boundaries, clock patterns, dynamic CSS generation, and color contrast helpers.
 
 ## Planned / Future Ideas
 
-- [x] **Multi-Version Manifest (`shell-version` 46–51):** Supports GNOME Shell `46`, `47`, `48`, `49`, `50`, and `51` cleanly (uses `captured-event` + safe `is_skip_taskbar` / `NotificationMessage` guards across releases).
 - [ ] **Live VM Verification on GNOME 46–49:** Tested on GNOME 51 host; confirm visual layout across Fedora 41–43 (GNOME 47–49) VMs.
