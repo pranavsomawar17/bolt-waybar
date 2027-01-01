@@ -503,6 +503,14 @@ export default class BoltTopBarPreferences extends ExtensionPreferences {
         );
         addSwitchRow(
             wsGroup,
+            'workspace-dnd-switch',
+            'Drag file hover switches workspaces',
+            'Hold a dragged file over a workspace indicator to switch to that workspace',
+            'enhance-top-bar',
+            'show-workspace-capsule'
+        );
+        addSwitchRow(
+            wsGroup,
             'hide-activities-button',
             'Hide default Activities pill',
             'Hide stock Activities dots even if centered workspace capsule is off',
@@ -659,7 +667,7 @@ export default class BoltTopBarPreferences extends ExtensionPreferences {
         }));
         controlsGroup.add(new Adw.ActionRow({
             title: 'Workspaces capsule',
-            subtitle: 'Left-click: Switch workspace (active toggles Overview)   ·   Scroll: Next/Prev   ·   Right-click: Overview',
+            subtitle: 'Left-click: Switch workspace (active toggles Overview)   ·   Drag hover: Switch workspace   ·   Scroll: Next/Prev   ·   Right-click: Overview',
         }));
         controlsGroup.add(new Adw.ActionRow({
             title: 'Power pill',

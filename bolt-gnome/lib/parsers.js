@@ -483,6 +483,23 @@ export function clampInt(value, min, max, fallback) {
 }
 
 /**
+ * Convert a hex color (#rgb or #rrggbb) into an rgba() CSS color string.
+ *
+ * @param {string|null|undefined} hex Candidate hex color string.
+ * @param {number} alpha Opacity from 0.0 to 1.0.
+ * @param {string} [fallback='#88d1ec'] Fallback hex color when invalid.
+ * @returns {string} CSS rgba() string.
+ */
+export function hexToRgba(hex, alpha, fallback = '#88d1ec') {
+    const normalized = parseHexColor(hex, fallback);
+    const r = Number.parseInt(normalized.slice(1, 3), 16);
+    const g = Number.parseInt(normalized.slice(3, 5), 16);
+    const b = Number.parseInt(normalized.slice(5, 7), 16);
+    const clampedAlpha = Math.min(1, Math.max(0, Number(alpha) || 0)).toFixed(2);
+    return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
+}
+
+/**
  * Pick a high-contrast foreground color (#003544 or #f8fafc) for a background hex color.
  *
  * @param {string|null|undefined} hex Background hex color.
@@ -528,10 +545,14 @@ export function buildDynamicPanelCss(opts = {}) {
     const wsOuterRadius = pillRadius === 0 ? 0 : Math.min(28, pillRadius + 2);
     const wsInnerRadius = pillRadius === 0 ? 0 : Math.max(4, pillRadius - 2);
     const wsCapsuleHPadding = Math.max(4, Math.round(pillPaddingH * 0.45));
-    const wsItemPadV = barPaddingV >= 7 ? 2 : 3;
+    const innerAvail = Math.max(18, barHeight - barPaddingV * 2);
+    const wsBoxPadV = innerAvail < 30 ? 1 : 3;
+    const wsItemPadV = innerAvail < 30 ? 1 : (barPaddingV >= 7 ? 2 : 3);
     const wsItemPadH = Math.max(6, Math.round(pillPaddingH * 0.65));
     const wsActivePadH = Math.max(9, pillPaddingH - 1);
-    const wsMinHeight = Math.max(20, Math.min(34, barHeight - barPaddingV * 2 - 12));
+    const wsMinHeight = Math.max(14, Math.min(34, innerAvail - wsBoxPadV * 2 - wsItemPadV * 2 - 2));
+    const dndHoverBg = hexToRgba(accent, 0.24, '#88d1ec');
+    const dndHoverBorder = hexToRgba(accent, 0.65, '#88d1ec');
 
     const barAlpha = (barBgOpacity / 100).toFixed(2);
     const barBackground = barBgOpacity <= 0 ? 'transparent' : `rgba(10, 12, 14, ${barAlpha})`;
@@ -677,6 +698,10 @@ export function buildDynamicPanelCss(opts = {}) {
     background-color: ${pillBg};
 }
 
+#panel.bolt-gnome-panel .bolt-workspaces-box {
+    padding: ${wsBoxPadV}px 0;
+}
+
 #panel.bolt-gnome-panel .bolt-ws-item {
     border-radius: ${wsInnerRadius}px;
     padding: ${wsItemPadV}px ${wsItemPadH}px;
@@ -688,6 +713,17 @@ export function buildDynamicPanelCss(opts = {}) {
 }
 
 #panel.bolt-gnome-panel .bolt-ws-item:hover .bolt-ws-ghost-icon {
+    color: ${accent};
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.bolt-ws-dnd-hover:not(.active) {
+    background-color: ${dndHoverBg};
+    color: ${accent};
+    box-shadow: inset 0 0 0 1px ${dndHoverBorder};
+}
+
+#panel.bolt-gnome-panel .bolt-ws-item.bolt-ws-dnd-hover:not(.active) .bolt-ws-ghost-icon,
+#panel.bolt-gnome-panel .bolt-ws-item.bolt-ws-dnd-hover:not(.active) .bolt-ws-number {
     color: ${accent};
 }
 
@@ -756,6 +792,12 @@ export function buildDynamicPanelCss(opts = {}) {
 #panel.bolt-gnome-panel .panel-button.bolt-copied-flash,
 #panel.bolt-gnome-panel .panel-button.clock-display.bolt-clock-pill.bolt-copied-flash {
     border-color: ${accent} !important;
+}
+
+#panel.bolt-gnome-panel.bolt-panel-collapsed #panelLeft,
+#panel.bolt-gnome-panel.bolt-panel-collapsed #panelCenter,
+#panel.bolt-gnome-panel.bolt-panel-collapsed #panelRight {
+    opacity: 0;
 }
 `.trim();
 }

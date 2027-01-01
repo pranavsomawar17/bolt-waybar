@@ -179,6 +179,11 @@
       <summary>Switch workspaces on mouse scroll</summary>
       <description>Allows scrolling the mouse wheel over the centered workspace capsule to switch workspaces.</description>
     </key>
+    <key name="workspace-dnd-switch" type="b">
+      <default>true</default>
+      <summary>Switch workspaces on file drag hover</summary>
+      <description>Allows hovering a dragged file over a workspace indicator to switch to that workspace.</description>
+    </key>
     <key name="battery-display-mode" type="s">
       <default>'number'</default>
       <choices>

@@ -8,6 +8,7 @@ import St from 'gi://St';
 
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageList from 'resource:///org/gnome/shell/ui/messageList.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -25,6 +26,27 @@ import {
 
 const NOTIFICATIONS_SCHEMA = 'org.gnome.desktop.notifications';
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
+const WORKSPACE_DND_HOVER_MS = 300;
+
+/**
+ * Detach PanelMenu.Button's PopupDummyMenu from Main.panel.menuManager so extensions
+ * like Hide Top Bar never treat menu-less pills as open menus, and restore DND delegate.
+ *
+ * @param {PanelMenu.Button} button Panel button without a popup menu.
+ */
+function configureMenuFreeButton(button) {
+    if (!button)
+        return;
+
+    if (button.menu) {
+        Main.panel.menuManager?.removeMenu(button.menu);
+        button.menu.isOpen = false;
+        button.menu.open = () => {};
+        button.menu.close = () => {};
+        button.menu.toggle = () => {};
+    }
+    button._delegate = button;
+}
 
 const BoltAppMenuButton = GObject.registerClass(
 class BoltAppMenuButton extends PanelMenu.Button {
@@ -243,6 +265,11 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         this._workspaceManager = global.workspace_manager;
         this._wsSignals = [];
         this._workspaceWindowSignals = new Map();
+        this._wsButtons = [];
+        this._dndTimerId = 0;
+        this._dndTargetIndex = -1;
+        this._xdndActive = false;
+        this._xdndSignals = [];
 
         this._clickGesture?.set_enabled(false);
         this.connect('scroll-event', (_actor, event) => {
@@ -258,6 +285,23 @@ class BoltWorkspacesButton extends PanelMenu.Button {
             return Clutter.EVENT_PROPAGATE;
         });
 
+        this._dragMonitor = {
+            dragMotion: this._onDragMotion.bind(this),
+        };
+        DND.addDragMonitor(this._dragMonitor);
+
+        if (Main.xdndHandler) {
+            this._xdndSignals.push(
+                Main.xdndHandler.connect('drag-begin', () => {
+                    this._xdndActive = true;
+                }),
+                Main.xdndHandler.connect('drag-end', () => {
+                    this._xdndActive = false;
+                    this._cancelDndHover();
+                }),
+            );
+        }
+
         this._wsSignals.push(
             this._workspaceManager.connect('notify::n-workspaces', () => this._rebuild()),
             this._workspaceManager.connect('active-workspace-changed', () => this._rebuild()),
@@ -265,6 +309,18 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         );
 
         this.connect('destroy', () => {
+            this._cancelDndHover();
+            if (this._dragMonitor) {
+                DND.removeDragMonitor(this._dragMonitor);
+                this._dragMonitor = null;
+            }
+            for (const id of this._xdndSignals) {
+                if (id && Main.xdndHandler)
+                    Main.xdndHandler.disconnect(id);
+            }
+            this._xdndSignals = [];
+            this._wsButtons = [];
+
             for (const id of this._wsSignals) {
                 if (!id)
                     continue;
@@ -278,6 +334,114 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         });
 
         this._rebuild();
+    }
+
+    handleDragOver(source, _actor, _x, _y, _time) {
+        if (!this._getConfig().dndSwitch || source !== Main.xdndHandler)
+            return DND.DragMotionResult.CONTINUE;
+
+        this._xdndActive = true;
+        const [px, py] = global.get_pointer();
+        const picked = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, px, py);
+        const entry = this._findWorkspaceButtonForActor(picked);
+        if (entry)
+            this._updateDndHover(entry);
+        else
+            this._cancelDndHover();
+
+        return DND.DragMotionResult.CONTINUE;
+    }
+
+    _onDragMotion(dragEvent) {
+        if (!this._getConfig().dndSwitch || dragEvent.source !== Main.xdndHandler) {
+            this._cancelDndHover();
+            return DND.DragMotionResult.CONTINUE;
+        }
+
+        this._xdndActive = true;
+        const entry = this._findWorkspaceButtonForActor(dragEvent.targetActor);
+        if (!entry) {
+            this._cancelDndHover();
+            return DND.DragMotionResult.CONTINUE;
+        }
+
+        this._updateDndHover(entry);
+        return DND.DragMotionResult.CONTINUE;
+    }
+
+    _findWorkspaceButtonForActor(actor) {
+        if (!actor)
+            return null;
+        for (const entry of this._wsButtons) {
+            if (entry.btn === actor || entry.btn.contains(actor))
+                return entry;
+        }
+        return null;
+    }
+
+    _clearDndHoverStyles() {
+        for (const entry of this._wsButtons)
+            entry.btn.remove_style_class_name('bolt-ws-dnd-hover');
+    }
+
+    _cancelDndHover() {
+        if (this._dndTimerId) {
+            GLib.Source.remove(this._dndTimerId);
+            this._dndTimerId = 0;
+        }
+        this._dndTargetIndex = -1;
+        this._clearDndHoverStyles();
+    }
+
+    _updateDndHover(entry) {
+        const activeIndex = this._workspaceManager.get_active_workspace_index();
+        if (!entry || entry.index === activeIndex) {
+            this._cancelDndHover();
+            return;
+        }
+
+        if (this._dndTargetIndex === entry.index) {
+            entry.btn.add_style_class_name('bolt-ws-dnd-hover');
+            return;
+        }
+
+        this._cancelDndHover();
+        this._dndTargetIndex = entry.index;
+        entry.btn.add_style_class_name('bolt-ws-dnd-hover');
+
+        const targetIndex = entry.index;
+        this._dndTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, WORKSPACE_DND_HOVER_MS, () => {
+            this._dndTimerId = 0;
+            if (!this._xdndActive || !this._getConfig().dndSwitch) {
+                this._cancelDndHover();
+                return GLib.SOURCE_REMOVE;
+            }
+
+            const currentActive = this._workspaceManager.get_active_workspace_index();
+            if (targetIndex === currentActive || targetIndex >= this._workspaceManager.get_n_workspaces()) {
+                this._cancelDndHover();
+                return GLib.SOURCE_REMOVE;
+            }
+
+            const currentEntry = this._wsButtons.find(item => item.index === targetIndex);
+            if (!currentEntry) {
+                this._cancelDndHover();
+                return GLib.SOURCE_REMOVE;
+            }
+
+            const [px, py] = global.get_pointer();
+            const picked = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, px, py);
+            if (!picked || (picked !== currentEntry.btn && !currentEntry.btn.contains(picked))) {
+                this._cancelDndHover();
+                return GLib.SOURCE_REMOVE;
+            }
+
+            this._dndTargetIndex = -1;
+            this._clearDndHoverStyles();
+            const targetWs = this._workspaceManager.get_workspace_by_index(targetIndex);
+            targetWs?.activate(global.get_current_time());
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _clearWorkspaceWindowSignals() {
@@ -302,6 +466,7 @@ class BoltWorkspacesButton extends PanelMenu.Button {
 
     _rebuild() {
         this._clearWorkspaceWindowSignals();
+        this._wsButtons = [];
         this._box.destroy_all_children();
 
         const cfg = this._getConfig();
@@ -310,6 +475,8 @@ class BoltWorkspacesButton extends PanelMenu.Button {
 
         const nWorkspaces = this._workspaceManager.get_n_workspaces();
         const activeIndex = this._workspaceManager.get_active_workspace_index();
+        if (this._dndTargetIndex === activeIndex)
+            this._dndTargetIndex = -1;
 
         for (let i = 0; i < nWorkspaces; i++) {
             const ws = this._workspaceManager.get_workspace_by_index(i);
@@ -332,6 +499,8 @@ class BoltWorkspacesButton extends PanelMenu.Button {
             } else {
                 itemBtn.add_style_class_name('empty');
             }
+            if (!isActive && this._dndTargetIndex === i)
+                itemBtn.add_style_class_name('bolt-ws-dnd-hover');
 
             const content = new St.BoxLayout({
                 style_class: 'bolt-ws-item-box',
@@ -405,6 +574,18 @@ class BoltWorkspacesButton extends PanelMenu.Button {
                 else
                     ws.activate(global.get_current_time());
             });
+
+            const wsEntry = {btn: itemBtn, ws, index: i};
+            itemBtn._delegate = {
+                handleDragOver: source => {
+                    if (!this._getConfig().dndSwitch || source !== Main.xdndHandler)
+                        return DND.DragMotionResult.CONTINUE;
+                    this._xdndActive = true;
+                    this._updateDndHover(wsEntry);
+                    return DND.DragMotionResult.CONTINUE;
+                },
+            };
+            this._wsButtons.push(wsEntry);
 
             this._box.add_child(itemBtn);
         }
@@ -535,6 +716,13 @@ export default class BoltTopBarExtension extends Extension {
         this._activeTheme = null;
         this._dynamicCssTimeoutId = 0;
         this._themeContextSignalId = 0;
+        this._panelSignalIds = [];
+        this._panelParent = null;
+        this._panelParentSignalIds = [];
+        this._origPanelClip = null;
+        this._origPanelParentClip = null;
+        this._syncingPanelVisibility = false;
+        this._lastPanelHeight = 0;
 
         this._hidActivities = false;
         this._dateMenuMoved = false;
@@ -663,6 +851,7 @@ export default class BoltTopBarExtension extends Extension {
             'changed::workspace-style',
             'changed::workspace-show-app-icons',
             'changed::workspace-scroll-switch',
+            'changed::workspace-dnd-switch',
             'changed::battery-display-mode',
             'changed::show-power-pill',
         ];
@@ -703,6 +892,7 @@ export default class BoltTopBarExtension extends Extension {
             style: this._settings?.get_string('workspace-style') ?? 'pacman',
             showAppIcons: this._settings?.get_boolean('workspace-show-app-icons') ?? true,
             scrollSwitch: this._settings?.get_boolean('workspace-scroll-switch') ?? true,
+            dndSwitch: this._settings?.get_boolean('workspace-dnd-switch') ?? true,
             accentColor: this._settings?.get_string('accent-color') ?? '#88d1ec',
             iconSize: this._settings?.get_int('icon-size') ?? 16,
         };
@@ -742,7 +932,9 @@ export default class BoltTopBarExtension extends Extension {
         if (!this._settings)
             return;
 
-        const css = buildDynamicPanelCss(this._getStyleOptions());
+        const prevHeight = Math.round(Main.panel?.height ?? this._lastPanelHeight ?? 0);
+        const styleOptions = this._getStyleOptions();
+        const css = buildDynamicPanelCss(styleOptions);
         GLib.mkdir_with_parents(this._dynamicCssDir, 0o755);
 
         const nextSlot = 1 - this._dynamicCssSlot;
@@ -768,6 +960,28 @@ export default class BoltTopBarExtension extends Extension {
             this._unloadThemeStylesheet(theme, prevFile);
             this._deleteFileIfExists(prevFile);
         }
+
+        const panelParent = Main.panel?.get_parent();
+        const newHeight = styleOptions.barHeight;
+        if (
+            panelParent &&
+            prevHeight > 4 &&
+            newHeight !== prevHeight &&
+            !panelParent.get_transition('translation-y') &&
+            !panelParent.get_transition('y')
+        ) {
+            if (panelParent.translation_y <= -(prevHeight - 2)) {
+                panelParent.translation_y = -newHeight;
+            } else {
+                const monitor = Main.layoutManager.findMonitorForActor(panelParent) ?? Main.layoutManager.primaryMonitor;
+                if (monitor && panelParent.y < monitor.y && panelParent.y <= monitor.y - (prevHeight - 2))
+                    panelParent.y = monitor.y - newHeight;
+            }
+        }
+
+        Main.panel?.queue_relayout();
+        panelParent?.queue_relayout();
+        this._syncExternalPanelVisibility();
     }
 
     _unloadThemeStylesheet(theme, file) {
@@ -821,6 +1035,7 @@ export default class BoltTopBarExtension extends Extension {
         }
 
         Main.panel.add_style_class_name('bolt-gnome-panel');
+        this._connectPanelVisibilityWatchers();
         if (applyCss || !this._dynamicCssFile)
             this._applyDynamicStylesheet();
 
@@ -829,6 +1044,7 @@ export default class BoltTopBarExtension extends Extension {
         if (showLauncher && !this._appButton) {
             this._appButton = new BoltAppMenuButton();
             Main.panel.addToStatusArea('bolt-appmenu', this._appButton, 0, 'left');
+            configureMenuFreeButton(this._appButton);
         } else if (!showLauncher && this._appButton) {
             this._appButton.destroy();
             this._appButton = null;
@@ -842,6 +1058,7 @@ export default class BoltTopBarExtension extends Extension {
         if (showWindowPill && !this._windowButton) {
             this._windowButton = new BoltWindowPill(() => this._getWindowConfig());
             Main.panel.addToStatusArea('bolt-window-title', this._windowButton, 2, 'left');
+            configureMenuFreeButton(this._windowButton);
             this._windowButton._sync();
         } else if (showWindowPill && this._windowButton) {
             this._windowButton._updateLabel();
@@ -857,6 +1074,7 @@ export default class BoltTopBarExtension extends Extension {
         if (showWorkspaces && !this._workspacesButton) {
             this._workspacesButton = new BoltWorkspacesButton(this.path, () => this._getWorkspaceConfig());
             Main.panel.addToStatusArea('bolt-workspaces', this._workspacesButton, 0, 'center');
+            configureMenuFreeButton(this._workspacesButton);
         } else if (showWorkspaces && this._workspacesButton) {
             this._workspacesButton._rebuild();
         } else if (!showWorkspaces && this._workspacesButton) {
@@ -878,6 +1096,115 @@ export default class BoltTopBarExtension extends Extension {
 
         // 5. Right: Unified QuickSettings pill + Power pill
         this._attachRightPills();
+        this._syncExternalPanelVisibility();
+    }
+
+    _rebindPanelParent(nextParent) {
+        if (this._panelParent) {
+            for (const id of this._panelParentSignalIds) {
+                if (id && GObject.signal_handler_is_connected(this._panelParent, id))
+                    this._panelParent.disconnect(id);
+            }
+            if (this._origPanelParentClip !== null)
+                this._panelParent.clip_to_allocation = this._origPanelParentClip;
+        }
+        this._panelParentSignalIds = [];
+        this._panelParent = nextParent ?? null;
+        this._origPanelParentClip = this._panelParent ? this._panelParent.clip_to_allocation : null;
+
+        if (!this._panelParent)
+            return;
+
+        for (const prop of ['notify::height', 'notify::allocation', 'notify::visible', 'notify::translation-y', 'notify::y']) {
+            this._panelParentSignalIds.push(
+                this._panelParent.connect(prop, () => this._syncExternalPanelVisibility())
+            );
+        }
+        this._panelParentSignalIds.push(
+            this._panelParent.connect('destroy', () => {
+                this._panelParent = null;
+                this._panelParentSignalIds = [];
+                this._origPanelParentClip = null;
+            })
+        );
+    }
+
+    _connectPanelVisibilityWatchers() {
+        if (!Main.panel || this._panelSignalIds.length > 0)
+            return;
+
+        this._origPanelClip = Main.panel.clip_to_allocation;
+        this._lastPanelHeight = Math.round(Main.panel.height ?? 0);
+
+        for (const sig of ['notify::height', 'notify::allocation', 'notify::visible']) {
+            this._panelSignalIds.push(
+                Main.panel.connect(sig, () => this._syncExternalPanelVisibility())
+            );
+        }
+        this._panelSignalIds.push(
+            Main.panel.connect('parent-set', () => this._syncExternalPanelVisibility())
+        );
+
+        this._rebindPanelParent(Main.panel.get_parent() ?? Main.layoutManager.panelBox);
+    }
+
+    _disconnectPanelVisibilityWatchers() {
+        for (const id of this._panelSignalIds) {
+            if (id && Main.panel && GObject.signal_handler_is_connected(Main.panel, id))
+                Main.panel.disconnect(id);
+        }
+        this._panelSignalIds = [];
+
+        if (Main.panel) {
+            Main.panel.remove_style_class_name('bolt-panel-collapsed');
+            if (this._origPanelClip !== null)
+                Main.panel.clip_to_allocation = this._origPanelClip;
+        }
+        this._origPanelClip = null;
+
+        this._rebindPanelParent(null);
+        this._lastPanelHeight = 0;
+    }
+
+    _syncExternalPanelVisibility() {
+        if (this._syncingPanelVisibility || !Main.panel)
+            return;
+
+        this._syncingPanelVisibility = true;
+        try {
+            const panelParent = Main.panel.get_parent();
+            if (panelParent !== this._panelParent)
+                this._rebindPanelParent(panelParent);
+
+            const panelHeight = Math.round(Main.panel.height ?? 0);
+            if (panelHeight > 4)
+                this._lastPanelHeight = panelHeight;
+
+            const isAllocated = Math.round(panelParent?.width ?? Main.panel.width ?? 0) > 0;
+            const parentHeight = Math.round(panelParent?.height ?? panelHeight);
+            const parentCollapsed = Boolean(
+                isAllocated && panelParent && (parentHeight <= 4 || (panelHeight > 4 && parentHeight < panelHeight - 1))
+            );
+            const panelCollapsed = isAllocated && panelHeight <= 4;
+            const hidePills = isAllocated && (parentHeight <= 2 || panelHeight <= 2);
+
+            if (panelParent) {
+                const targetParentClip = parentCollapsed ? true : this._origPanelParentClip;
+                if (targetParentClip !== null && panelParent.clip_to_allocation !== targetParentClip)
+                    panelParent.clip_to_allocation = targetParentClip;
+            }
+
+            const targetPanelClip = panelCollapsed ? true : this._origPanelClip;
+            if (targetPanelClip !== null && Main.panel.clip_to_allocation !== targetPanelClip)
+                Main.panel.clip_to_allocation = targetPanelClip;
+
+            if (hidePills)
+                Main.panel.add_style_class_name('bolt-panel-collapsed');
+            else
+                Main.panel.remove_style_class_name('bolt-panel-collapsed');
+        } finally {
+            this._syncingPanelVisibility = false;
+        }
     }
 
     _enforceLeftOrder() {
@@ -1077,8 +1404,11 @@ export default class BoltTopBarExtension extends Extension {
     }
 
     _teardownTopBar() {
+        this._disconnectPanelVisibilityWatchers();
         Main.panel?.remove_style_class_name('bolt-gnome-panel');
         this._unloadDynamicStylesheet(false);
+        Main.panel?.queue_relayout();
+        Main.panel?.get_parent()?.queue_relayout();
 
         if (this._hidActivities) {
             Main.panel.statusArea.activities?.container?.show();
