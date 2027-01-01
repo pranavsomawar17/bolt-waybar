@@ -1,6 +1,12 @@
-# Bolt Top Bar
+<p align="center">
+  <img src="../assets/pac-bolt-pill.png" alt="Bolt Top Bar" width="320" />
+</p>
 
-A GNOME Shell extension (**GNOME Shell 46–51**) that transforms GNOME's existing top bar in-place into Bolt's Waybar floating dark pill layout (`waybar.jpg`) and enhances notifications — without spawning a second bar.
+<h1 align="center">Bolt Top Bar</h1>
+
+<p align="center">
+  A GNOME Shell extension (<strong>GNOME Shell 46–51</strong>) that transforms GNOME's existing top bar in-place into Bolt's Waybar floating dark pill layout and enhances notifications — without spawning a second bar.
+</p>
 
 See [features.md](./features.md) for the complete feature checklist.
 

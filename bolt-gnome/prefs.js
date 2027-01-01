@@ -179,6 +179,22 @@ export default class BoltTopBarPreferences extends ExtensionPreferences {
         });
         window.add(appearancePage);
 
+        const brandGroup = new Adw.PreferencesGroup();
+        const brandRow = new Adw.ActionRow({
+            title: 'Bolt Top Bar',
+            subtitle: 'Floating pill layout, Pac-Bolt workspaces, and smart notifications',
+            activatable: false,
+        });
+        const logoPath = GLib.build_filenamev([this.path, 'icons', 'pac-bolt-icon.png']);
+        if (GLib.file_test(logoPath, GLib.FileTest.EXISTS)) {
+            const logo = Gtk.Image.new_from_file(logoPath);
+            logo.set_pixel_size(40);
+            logo.set_valign(Gtk.Align.CENTER);
+            brandRow.add_prefix(logo);
+        }
+        brandGroup.add(brandRow);
+        appearancePage.add(brandGroup);
+
         const geometryGroup = new Adw.PreferencesGroup({
             title: 'Bar Size, Padding & Spacing',
             description: 'Every slider updates GNOME Shell’s existing top bar live without restarting.',

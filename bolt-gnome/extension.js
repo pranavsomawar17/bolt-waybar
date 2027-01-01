@@ -252,8 +252,10 @@ class BoltWorkspacesButton extends PanelMenu.Button {
         this.add_style_class_name('bolt-workspaces-capsule');
         this.accessible_name = 'Workspaces';
 
+        const pacBoltFile = Gio.File.new_for_path(`${extPath}/icons/pac-bolt-symbolic.svg`);
         const pacmanFile = Gio.File.new_for_path(`${extPath}/icons/bolt-pacman-symbolic.svg`);
-        this._pacmanIcon = pacmanFile.query_exists(null) ? new Gio.FileIcon({file: pacmanFile}) : null;
+        const wsIconFile = pacBoltFile.query_exists(null) ? pacBoltFile : pacmanFile;
+        this._pacmanIcon = wsIconFile.query_exists(null) ? new Gio.FileIcon({file: wsIconFile}) : null;
 
         this._box = new St.BoxLayout({
             style_class: 'bolt-workspaces-box',
